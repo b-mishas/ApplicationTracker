@@ -4,11 +4,13 @@
 //     Capture check against jobs.json, dropped and this run's ledger, then every find goes in at once: known → a
 //     duplicate line with its record or dropped entry; repeat → its source onto the earlier line, no new line;
 //     similar and new → pending (similar keeps what it resembles). Prints the capture lines; the file joins
-//     run-completion.json `inputs`. Each find needs `source` (alert, board, portal name).
+//     run-completion.json `inputs`. Each find needs company, title and `source` (alert, board, portal name); if any find
+//     lacks one, nothing is written and no file is listed as taken in, so a resume cannot skip it (exit 1: repair, add again).
 //   node app/ledger.mjs <run-id> set <decisions file>
 //     One decision per line: {"find": "<company | title | location | url as printed>", "state": …, other fields}.
 //     `sameAs: "<find>"` marks the line a duplicate of that other ledger line and moves its sources there. Any error
-//     (unknown find, bad state, no reason) writes nothing.
+//     (unknown find, bad state, no reason, a sameAs naming a line that is itself a sameAs duplicate) writes nothing, so
+//     duplicates always point at a representative line and can never form a cycle that hides both vacancies.
 import fs from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
@@ -30,18 +32,18 @@ export function add(root, runId, files) {
   const folder = folderOf(root, runId), file = path.join(folder, 'run-ledger.jsonl');
   if (!fs.existsSync(folder)) throw new Error(`run folder not found: ${folder}`);
   const ledger = readLedger(file), rows = files.flatMap(rowsOf), results = classify(root, rows, ledger);
+  const errors = results.flatMap((r, i) => r.kind === 'invalid' ? [describe(r)] : !String(rows[i].source || '').trim() ? [`invalid | ${findLine(r.d)} (needs source)`] : []);
+  if (errors.length) return {lines: errors, errors, counts: {invalid: errors.length}, ledger: ledger.length};
   const placed = [], printed = [], counts = {};
   results.forEach((r, i) => {
     const row = rows[i];
-    if (r.kind !== 'invalid' && !String(row.source || '').trim()) r = {...r, kind: 'invalid'};
     // A link-less find with exactly the name of a link-less line of this run is that line: nothing could tell the two
     // apart later, and the dropped list and --open give them one identity too (27 Nov: 80 jobvector repeats).
     const sameName = r.kind === 'similar' && !r.d.url && !r.d.providerJobId && (r.hit.ledger ?? r.hit.call) !== undefined;
     const twin = sameName && (r.hit.ledger ?? placed[r.hit.call]);
     if (twin !== undefined && twin !== false && keyOf(ledger[twin]) === findLine(r.d) && !ledger[twin].url && !ledger[twin].providerJobId) r = {...r, kind: 'repeat', note: ' (same name, no link)'};
     counts[r.kind] = (counts[r.kind] || 0) + 1;
-    printed.push(r.kind === 'invalid' && r.d.company && r.d.title ? `invalid | ${findLine(r.d)} (needs source)` : describe(r) + (r.kind === 'repeat' ? r.note || '' : ''));
-    if (r.kind === 'invalid') return;
+    printed.push(describe(r) + (r.kind === 'repeat' ? r.note || '' : ''));
     if (r.kind === 'repeat') {
       const target = r.hit.ledger ?? placed[r.hit.call];
       if (target !== undefined) { addSources(ledger[target], [sourceOf(row)]); placed[i] = target; return; }
@@ -60,7 +62,7 @@ export function add(root, runId, files) {
     for (const f of files) { const rel = path.relative(folder, path.resolve(f)).split(path.sep).join('/'); if (!rc.inputs.includes(rel)) rc.inputs.push(rel); }
     writeAtomic(completion, JSON.stringify(rc));
   }
-  return {lines: printed, counts, ledger: ledger.length};
+  return {lines: printed, errors: [], counts, ledger: ledger.length};
 }
 
 // The one ledger line a find names: its only pending line, else its only line.
@@ -82,8 +84,12 @@ export function set(root, runId, decisionsFile) {
     if (sameAs) { target = locate(ledger, String(sameAs)); if (typeof target === 'string') return errors.push(`${where}: sameAs ${sameAs}: ${target}`); if (target === i) return errors.push(`${where}: sameAs names the same line`); }
     const reason = fields.reason || (sameAs ? `same vacancy as ${sameAs}` : '');
     if ((state === 'excluded' || state === 'duplicate') && !String(reason).trim()) return errors.push(`${where}: ${state} needs a reason`);
-    changes.push({i, target, fields: {...fields, state, ...(reason ? {reason} : {}), ...(sameAs ? {sameAs} : {})}});
+    changes.push({where, i, target, fields: {...fields, state, ...(reason ? {reason} : {}), ...(sameAs ? {sameAs} : {})}});
   });
+  // A sameAs target must stay a representative after this whole call: one that is (or becomes) a sameAs duplicate
+  // itself would chain, and A→B with B→A would leave neither vacancy pending.
+  const final = i => changes.filter(c => c.i === i).reduce((row, c) => ({...row, ...c.fields}), ledger[i]);
+  for (const c of changes) if (c.target !== undefined) { const t = final(c.target); if (t.state === 'duplicate' && t.sameAs) errors.push(`${c.where}: sameAs ${c.fields.sameAs} is itself a duplicate of ${t.sameAs}; name that line instead`); }
   if (errors.length) return {errors, updated: 0};
   for (const {i, target, fields} of changes) {
     Object.assign(ledger[i], fields);
@@ -105,7 +111,8 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   try {
     if (command === 'add') {
       const r = add(root, runId, files);
-      console.log([...r.lines, `RESULT ${JSON.stringify({...r.counts, ledger: r.ledger})}`].join('\n'));
+      console.log([...r.lines, `RESULT ${JSON.stringify({...r.counts, ledger: r.ledger, written: !r.errors.length})}`].join('\n'));
+      if (r.errors.length) process.exitCode = 1;
     } else {
       const r = set(root, runId, files[0]);
       console.log([...r.errors, `RESULT ${JSON.stringify(r)}`].join('\n'));

@@ -20,8 +20,8 @@ const write = (name, rows) => { const f = path.join(folder, name); fs.writeFileS
 const kinds = lines => lines.map(l => l.split(' | ')[0]);
 
 // First file: known record, previously dropped, new, a repeat in the same file, a link-less pair with one name, a
-// link-less namesake elsewhere (similar), the known record again, a find without source.
-const mailA = write('mail-A.jsonl', [
+// link-less namesake elsewhere (similar), the known record again, and (first) a find without source.
+const mailRows = [
   {company: 'Veltrum', title: 'Stored role', url: 'https://jobs.example.com/veltrum/1', source: 'LinkedIn alert'},
   {company: 'Nordkamm', title: 'Old drop', provider: 'linkedin', providerJobId: '900', url: 'https://www.linkedin.com/jobs/view/900/', source: 'LinkedIn alert'},
   {company: 'Corvid Bio', title: 'Protein Engineer', location: 'Basel', provider: 'linkedin', providerJobId: '501', url: 'https://www.linkedin.com/jobs/view/501/', source: 'LinkedIn alert', mail: 'm1'},
@@ -31,14 +31,20 @@ const mailA = write('mail-A.jsonl', [
   {company: 'Halden GmbH', title: 'Data Steward', source: 'jobvector alert', mail: 'm5'},
   {company: 'Veltrum', title: 'Stored role', url: 'https://jobs.example.com/veltrum/1', source: 'Indeed alert'},
   {company: 'Nosource', title: 'Scientist'},
-]);
+];
+// Codex review: a find that needs repair must not leave its file marked as taken in, or a resume skips it.
+let mailA = write('mail-A.jsonl', mailRows);
+const refusedAdd = add(root, runId, [mailA]);
+assert.deepEqual(refusedAdd.errors, ['invalid | Nosource | Scientist | Unknown (needs source)']);
+assert.ok(!fs.existsSync(ledgerFile), 'nothing written while a find needs repair');
+assert.deepEqual(JSON.parse(fs.readFileSync(path.join(folder, 'run-completion.json'), 'utf8')).inputs, [], 'file not marked as taken in');
+mailA = write('mail-A.jsonl', mailRows.slice(0, -1));
 const first = add(root, runId, [mailA]);
-assert.deepEqual(kinds(first.lines), ['known', 'known', 'new', 'repeat', 'new', 'repeat', 'similar', 'known', 'invalid']);
+assert.deepEqual(kinds(first.lines), ['known', 'known', 'new', 'repeat', 'new', 'repeat', 'similar', 'known']);
 assert.ok(first.lines[5].endsWith('(same name, no link)'));
-assert.ok(first.lines[8].endsWith('(needs source)'));
-assert.deepEqual(first.counts, {known: 3, new: 2, repeat: 2, similar: 1, invalid: 1});
+assert.deepEqual(first.counts, {known: 3, new: 2, repeat: 2, similar: 1});
 let rows = ledger();
-assert.equal(rows.length, 6, 'repeats merged, invalid skipped');
+assert.equal(rows.length, 6, 'repeats merged');
 assert.deepEqual(rows.map(r => r.state), ['duplicate', 'duplicate', 'pending', 'pending', 'pending', 'duplicate']);
 assert.ok(rows[0].reason.startsWith('known record rec-1'));
 assert.ok(rows[1].reason.startsWith('previously dropped: low fit'));
@@ -89,6 +95,22 @@ assert.deepEqual(rows[3].sources.map(s => s.mail), ['m3', 'm4', 'm5'], 'sources 
 
 // The rest of the toolchain reads the result: the assessed find stays open until imported, the pending one too.
 assert.deepEqual(open(root, [ledgerFile]).filter(l => l.startsWith('open |')).map(l => l.split(' | ')[1]), ['assessed, not imported', 'pending']);
+
+// Codex review: sameAs must point at a representative, so A→B with B→A (one call or two) cannot hide both vacancies.
+const pair = write('pair.jsonl', [
+  {company: 'Ostrava Labs', title: 'Analyst', url: 'https://jobs.example.com/ostrava/1', source: 'portal'},
+  {company: 'Ostrava Labs', title: 'Analyst (EU)', url: 'https://jobs.example.com/ostrava/2', source: 'portal'},
+]);
+add(root, runId, [pair]);
+const x = 'Ostrava Labs | Analyst | Unknown | https://jobs.example.com/ostrava/1', y = 'Ostrava Labs | Analyst (EU) | Unknown | https://jobs.example.com/ostrava/2';
+const before = ledger();
+const cycle = set(root, runId, write('cycle.jsonl', [{find: x, sameAs: y}, {find: y, sameAs: x}]));
+assert.equal(cycle.updated, 0);assert.ok(cycle.errors.every(e => e.includes('is itself a duplicate')), cycle.errors.join('; '));
+assert.deepEqual(ledger(), before, 'a cycle in one call writes nothing');
+assert.deepEqual(set(root, runId, write('first.jsonl', [{find: x, sameAs: y}])), {errors: [], updated: 1});
+const back = set(root, runId, write('back.jsonl', [{find: y, sameAs: x}]));
+assert.equal(back.updated, 0);assert.ok(back.errors[0].includes(`is itself a duplicate of ${y}`), 'a cycle across calls is refused');
+assert.ok(open(root, [ledgerFile]).some(l => l.startsWith('open | pending') && l.includes('Analyst (EU)')), 'the representative stays pending');
 
 fs.rmSync(root, {recursive: true, force: true});
 console.log('ledger tests passed');

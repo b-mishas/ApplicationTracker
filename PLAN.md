@@ -2,6 +2,28 @@
 
 [ROADMAP.md](ROADMAP.md) lists the big architecture steps; [HISTORY.md](HISTORY.md) records completed milestones. [HANDOFF_AGENT.md](HANDOFF_AGENT.md) and [HANDOFF_WRAPPER.md](HANDOFF_WRAPPER.md) record verification and checkout status. Detailed plans: [orchestration roadmap](agent/orchestration/ORCHESTRATION_ROADMAP.md) and [history](agent/orchestration/ORCHESTRATION_HISTORY.md), [setup roadmap](agent/orchestration/ROADMAP_SETUP.md). Contracts and procedures: [INTERFACE_FOR_TRACKER.md](INTERFACE_FOR_TRACKER.md), [PORTABILITY.md](PORTABILITY.md), [WRAPPER_PORTING.md](WRAPPER_PORTING.md).
 
+## Setup+routine rehearsal to-do's
+
+From the [setup roadmap](agent/orchestration/ROADMAP_SETUP.md#m7--evaluate-recovery-simplification-before-broader-acceptance) (M7.4, with the M2–M5 acceptance tasks) and the [orchestration roadmap](agent/orchestration/ORCHESTRATION_ROADMAP.md#16-proof-in-real-runs) (milestone 16). Installation in the sibling folder `SetupRehearsal-M7` (staged from 3d04a8d; code and prompts refreshed with the ledger fixes from Codex's review, CV now a PDF); runbook, answers and evidence in `SetupRehearsal-M7-materials`, kept outside it.
+
+**User — setup rehearsal**
+
+1. ✅ A day before: one or two real job alerts for Mara's search sent to Gmail (for example "Data Analyst" in Vienna on karriere.at or LinkedIn).[​](#qaw6)
+2. ✅ On the day: Gmail label `jt-rehearsal` on a handful of alert mails from the last day only, nothing personal.[​](#rx26)
+3. ⬜ Note the current usage in EVIDENCE.md.[​](#nv6z)
+4. ⬜ Run the four chats in RUNBOOK.md with Sonnet 5.5, rehearsal folder only; stop at about USD 4. Chat 1: interview, interrupt at calibration examples. Chat 2: fresh-chat resume with the geography change, decline the LinkedIn sign-in and accept the fallback, keep the task paused. Chat 3: routine, stop after it selects today's sources. Chat 4: recovery run.[​](#w2pg)
+5. ⬜ Tell Claude it is done; Claude reviews the evidence and updates the roadmaps.[​](#h4gc)
+
+**User — real run**
+
+6. ⬜ Give Claude the go-ahead to port the two ledger fixes (findings needing repair are not marked taken in; no sameAs cycles) back to JobTracker in its own session, since this ledger.mjs came from there and JobTracker is read-only from here. Do this before the real run.[​](#da4n)
+7. ⬜ Let one normal scheduled search run (JobTracker already has `ledger.mjs`) and give Claude its run ID; Claude checks the ledger was written only through the script and the summary agrees with finish.json.[​](#8sxc)
+
+**User — later**
+
+8. ⬜ Repeat the rehearsal on Codex (closes the "each platform" tasks in M2, M4 and M6).[​](#4cjg)
+9. ⬜ A nontechnical person installs it without help (M6). Last.[​](#7qwh)
+
 ## Before shipping
 
 1. **Verify the revised recipient guide visually.** Prerequisites, scheduled-task test order, Excel/PDF controls and optional export name are documented. Browser rendering remains unchecked: headless Chrome failed to launch during the 2026-11-11 documentation update.[​](#a3qa)
@@ -12,7 +34,7 @@
 
 ## Planned improvements
 
-**Next setup milestone — evaluate recovery simplification before broader acceptance.** Follow [ROADMAP_SETUP.md, M7](agent/orchestration/ROADMAP_SETUP.md#m7--evaluate-recovery-simplification-before-broader-acceptance). Freeze expansion of recovery machinery; keep setup state/approvals, the editing guard, safe workbook writes, storage checks, run tags and journalled checkpoint resets. Baseline outcome-based interruption/reconfiguration tests, then evaluate reusing current checkpoints and unfinished work instead of historical scope reconstruction or a new pending-work store. Dates alone do not cover forced retries, same-day ordering or interrupted evidence writes. Compare a simpler attended orphan-recovery procedure, correctness, prompt/helper burden and novice dead ends; choose only after the same scenarios pass, then run one capped attended rehearsal before the remaining platform/recipient gates. Status 2026-11-28: the baseline passed and the simpler design is integrated; replacement correctness was reopened by Codex's review, fixed and awaits re-review; the capped attended rehearsal is open and not authorized by this plan.[​](#u6x6)
+**Next setup milestone — evaluate recovery simplification before broader acceptance.** Follow [ROADMAP_SETUP.md, M7](agent/orchestration/ROADMAP_SETUP.md#m7--evaluate-recovery-simplification-before-broader-acceptance). Freeze expansion of recovery machinery; keep setup state/approvals, the editing guard, safe workbook writes, storage checks, run tags and journalled checkpoint resets. Baseline outcome-based interruption/reconfiguration tests, then evaluate reusing current checkpoints and unfinished work instead of historical scope reconstruction or a new pending-work store. Dates alone do not cover forced retries, same-day ordering or interrupted evidence writes. Compare a simpler attended orphan-recovery procedure, correctness, prompt/helper burden and novice dead ends; choose only after the same scenarios pass, then run one capped attended rehearsal before the remaining platform/recipient gates. Status 2026-11-28: M7.1–M7.3 passed after two review rounds and the simpler design is integrated; the capped attended rehearsal (Sonnet 5.5, USD 5 cap, approved 2026-11-28) is next, see [Setup+routine rehearsal to-do's](#setuproutine-rehearsal-to-dos).[​](#u6x6)
 
 1. **State-driven search orchestration.** Follow [agent/orchestration/ORCHESTRATION_ROADMAP.md](agent/orchestration/ORCHESTRATION_ROADMAP.md). Milestones 1–15 are done: a read-only `app/capture-check.mjs`, a ledger written by `app/ledger.mjs` and `app/finish-run.mjs` (full helper kept in commit 92e1d73). Next (milestone 16[​](#hf3m)): one scheduled run that uses `ledger.mjs`.[​](#f4rh)
 2. **Enforce the reassess rule in code.** A dropped-list `known` that `--open` lists as `reassess` must still be read or rated, and only routine wording says so (a311937). In the scheduled runs, check whether `reassess` finds are rated again; if not, have `check` print `reassess` itself for a dropped match whose newest ledger entry `--open` would list.[​](#h3z5)
@@ -40,7 +62,6 @@ Keep setup decisions and dependency-aware approvals, the editing guard, revision
 
 ### Work and verification
 
-- [ ] **Choose on correctness, then burden.** (Reopened after Codex's review; fixes and 9 regressions pass, re-review pending. The simpler design is retained; see HISTORY.md.) Require no lost saved answers, vacancies or required source work; no duplicate imports or false complete claims; retained assessments reused where valid; successful recovery clears obsolete retries. Count false blockers, expert-only interventions, repeated questions/reads, helper calls, relevant code size and prompt words/tokens using the same counting method. Size is a maintenance proxy, not proof of lower cost. Each user-visible recovery message must explain the consequence, safe next action and whether searching can continue. If the simpler design fails, retain the baseline and address only the demonstrated gap; do not preselect a winner.[​](#s9cn)
 - [ ] **Run one capped attended rehearsal of the selected design.** Agree model and monetary/token cap first; use a fictional profile and isolated inventory. Include a fresh-chat interview resume and a stopped search with saved pending work. A one-day mail window can bound the scenario but is not a spend cap or permission to alter a real checkpoint. Record actual usage, user interactions and recovery friction; a single rehearsal is a usability gate, not statistical proof of superiority.[​](#4sk2)
 - [ ] **Retire superseded code and current instructions only after verification.** (Done ahead of the rehearsal at the user's instruction after the outcome tests passed; closes with the rehearsal.) Preserve the reference in Git history and retain runtime evidence; document compatibility/recovery for existing installations. Update workflows, interface, routine/pristine copies, tests and release inclusion lists together, without rebuilding ZIPs. Record the decision and limitations in history, then resume outstanding M2–M6 scheduled-platform and unaided-recipient acceptance.[​](#r3gq)
 
@@ -50,8 +71,7 @@ Acceptance: the chosen design passes the common correctness scenarios and the ca
 
 Record results and evidence locations in HISTORY.md and, for orchestration details, agent/orchestration/ORCHESTRATION_HISTORY.md; keep HANDOFF_AGENT.md current. Continue through passed checkpoints within authorized scope without asking for approval at every gate. A failed gate blocks dependent work until the affected behaviour is fixed and rechecked. Agree the model and spend cap before paid rehearsals.
 
-- **M7.1 — Baseline ready:** pin the reference revision, freeze expected outcomes and record a result for every common scenario, including baseline failures and comparable burden measurements. Only then prototype. Baseline defects must be fixed, not normalized into the acceptance criteria.[​](#uj6b)
-- **M7.2 — Replacement correct:** pass the common outcome tests and existing-state compatibility checks before selecting the prototype. No lost answers, vacancies or source obligations, duplicate imports or false completion; interrupted writes remain recoverable and genuine success clears obsolete retries.[​](#76kd)
-- **M7.3 — Design selected:** record the comparison and reason for the choice before the attended rehearsal. Correctness comes before code/prompt size or cost; recovery messages must give an actionable next step. If neither design passes, address demonstrated gaps. Keep the reference recoverable.[​](#e6gk)
+M7.1–M7.3 (baseline, replacement, design choice) passed; their record is in [HISTORY.md](HISTORY.md).
+
 - **M7.4 — Attended recovery verified:** retain results, usage and interventions from the bounded interview-resume and stopped-search rehearsal. No unresolved expert-only dead end in the exercised paths. Failure or budget interruption leaves the gate open; do not retire superseded machinery yet.[​](#t3ma)
 - **M7.5 — Integration complete:** after the rehearsal passes, retire superseded code/instructions, preserve runtime evidence, and pass focused regression, template-parity and documentation/link checks. Align compatibility guidance and release inclusion lists. Record remaining platform/recipient acceptance; no build, commit or push is implied.[​](#y2xc)

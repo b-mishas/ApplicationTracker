@@ -1,44 +1,41 @@
 # Agent handoff
 
-Updated 2026-11-28T11:44:15Z — Claude.
+Updated 2026-11-28T18:26:44Z — Claude.
 
 Remaining work: [PLAN.md](PLAN.md); verified work: [HISTORY.md](HISTORY.md).
 
 ## Scope and checkout
 
-Main tracks origin/main and is not pushed; remote and CI are unverified. Recent commits:
-- f072e01: the ledger port plus Codex's second-round recovery fixes, from another session.
-- d0d6468: hidden item IDs.
-- The commit that carries this snapshot: Claude's check of those fixes, plus the setup roadmap's move to [agent/orchestration/ROADMAP_SETUP.md](agent/orchestration/ROADMAP_SETUP.md) with its links. The move came from the item-ID session.
+Main is at 507f28f and tracks origin/main; it is not pushed, and remote and CI are unverified. Since 3d04a8d there are two Wrapper commits from Codex's other session. This session's Codex-review fixes are uncommitted. The PLAN, HISTORY and setup-roadmap edits from another session's "PLAN tidied" work are also uncommitted in the same files and are preserved. The untracked design/ folder was left alone. No personal data, task or live run was touched.
 
-The untracked design/ folder was left alone. No personal data, task or live run was touched.
+## This change (uncommitted)
 
-## This change
+app/ledger.mjs, two P1 defects from Codex's review:
+- `add` is all or nothing. Any find without company, title or source writes nothing, lists no file in `inputs` and exits 1, so a resume cannot skip a find that needs repair.
+- `set` refuses a `sameAs` whose target is, or becomes in the same call, a `sameAs` duplicate. A↔B cycles, in one call or across calls, can no longer hide both vacancies.
 
-- app/finish-run.mjs:
-  - `previousRetry` validates due.json and due-selection.json only in folders after the newest valid finish record. Older folders were reconciled by that finish, so damage there no longer blocks every future finish.
-  - finishRun still validates its own due.json.
-  - A missing employer or portal key counts as none due.
-- app/test-recovery-outcomes.mjs: the regression now expects an old damaged file not to block, and covers a due list with a missing kind. The harness accepts that shape.
-- app/SETUP_WORKFLOW.md: the validation scope is described.
-- Setup roadmap: M7.2 and M7.3 checked with evidence; status and next action updated.
-- HISTORY and ORCHESTRATION_HISTORY have new entries.
-
-Codex's other two fixes were reviewed and kept unchanged: reviewed files cannot waive capture, and `--active-portals` reconciles portal membership.
+Also changed:
+- app/test-ledger.mjs: regressions, each failing without its fix.
+- Docs: the routine and pristine copy tell the agent to repair and re-add, and to name the line that stays. SEARCH_WORKFLOW and INTERFACE describe the behaviour.
+- PLAN to-dos: a new item 6 to back-port both fixes to JobTracker before the real run; the later items are renumbered.
+- HISTORY has a new entry.
 
 ## Verification
 
-- 30/30 recovery scenarios and full `npm test` pass.
-- The reference comparison against 4931d22 is unchanged: 3 MUST and 5 SHOULD failures.
-- Fixture-only.
-- Not checked: whether alert services ever appear in coverage.sources, which `--active-portals` would drop from current coverage.
+- Ledger tests and full `npm test` pass (exit 0).
+- Recovery outcomes: 30/30.
+- Templates match.
 
-Uncommitted since then: the setup roadmap uses the orchestration roadmap's ✅/⬜ style. Its contents show each open milestone's remaining tasks, and its milestone checklists use ✅/⬜ instead of [x]/[ ]. Headings and wording are unchanged.
+## Rehearsal (M7.4 plus the M2–M5 acceptance tasks; Sonnet 5.5, USD 5 cap approved)
+
+- **Installation:** C:\Users\misha\Claude\SetupRehearsal-M7, staged from 3d04a8d. Now refreshed with the 9 changed files: ledger.mjs and other app files, the routine and package.json. Data stayed empty and the user's PDF CV was kept. Self-check passes.
+- **Materials:** C:\Users\misha\Claude\SetupRehearsal-M7-materials. The user switched job alerts to a few real alert mails under `jt-rehearsal`.
+- Nothing has run yet.
 
 ## Next action
 
-- Agree the model and spend cap, then run M7.4: an attended rehearsal of a fresh-chat interview resume and a stopped search with saved pending work. The proposal is Sonnet 5.5 and USD 5.
-- Then the M6 and M2–M5 acceptance rehearsals on both platforms, and the nontechnical-recipient trial.
-- One scheduled run that uses ledger.mjs closes ROADMAP step 5[​](#n9uq).
+- Commit these fixes before the rehearsal, so the evidence maps to a commit.
+- The user runs the four rehearsal chats; then Claude checks the evidence.
+- Back-port the ledger fixes to JobTracker (needs the user's go-ahead and its own session), then the real scheduled run that closes ROADMAP step 5[​](#n9uq).
 
 No active operations.

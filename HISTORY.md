@@ -4,6 +4,18 @@
 
 --------------------
 
+## 2026-11-28 — Ledger refuses findings needing repair and sameAs cycles (Claude)[​](#sd96)
+
+- Codex found two P1 defects in app/ledger.mjs. `add` skipped a find without a source but still listed its file in run-completion.json `inputs` and exited 0, so a resume could skip the vacancy. `set` refused only a line naming itself, so A sameAs B plus B sameAs A hid both vacancies from `--open`.
+- `add` is now all or nothing: any find without company, title or source writes nothing, lists no file and exits 1. `set` refuses a sameAs whose target is, or becomes in the same call, a sameAs duplicate, so cycles are impossible within one call or across calls and a pending representative remains.
+- Regressions in test-ledger.mjs fail without each fix. The routine and pristine copy, SEARCH_WORKFLOW and INTERFACE describe the behaviour. Full `npm test` exit 0.
+- The rehearsal installation SetupRehearsal-M7 was refreshed with the changed app files and routine; its data and the PDF CV were kept. JobTracker, where ledger.mjs came from, probably has the same defects and is unchanged.
+
+## 2026-11-28 — PLAN tidied; rehearsal to-do list (Claude)[​](#ut9q)
+
+- Left PLAN: the M7 task "Choose on correctness, then burden" and checkpoints M7.1–M7.3, all passed. Their record is the entries "Recovery selection checks narrowed; M7.2/M7.3 closed" and "Setup recovery simplified (M7.1–M7.3)". The M7 status line now names the approved rehearsal (Sonnet 5.5, USD 5 cap).
+- New PLAN section "Setup+routine rehearsal to-do's": the user's steps for M7.4 with the M2–M5 checks, the milestone 16 real run, the Codex repeat and the recipient trial. Job alerts and the `jt-rehearsal` Gmail label are set up (user, 2026-11-28).
+
 ## 2026-11-28 — Shortlisted urgency rules and preset hints[​](#9un5)
 
 - Ported JobTracker 0e003d740dcbac466f769453670f642ffccd3840: Urgent counts/filters only flagged Shortlisted positions and hides at zero. Sidebar intrinsic-width caching includes its visibility. Former named Urgent views (New + Shortlisted with the Urgent action filter) upgrade without changing custom combinations, search or saved layouts.
