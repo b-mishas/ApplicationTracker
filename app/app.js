@@ -418,17 +418,24 @@ async function restoreViewState(){
  }
  if(!retry&&(!view||view.presetDefaultsVersion===PRESET_DEFAULTS_VERSION))lastView=JSON.stringify(viewState());
 }
-// Resize columns without rendering again, so an open editor keeps its draft.
+// Coalesce render, observer and viewport notifications into one pass per frame.
+let columnResizeFrame=null;
 function resizeColumns(){
+ if(columnResizeFrame!==null)return;
+ columnResizeFrame=requestAnimationFrame(()=>{columnResizeFrame=null;layoutColumns();});
+}
+// Resize without rendering again, so an open editor keeps its draft and focus.
+function layoutColumns(){
  const columns=[...$('colgroup').children];
  if(!columns.length)return;
  const table=$('colgroup').closest('table'),wrap=table.parentElement;
  // clientWidth rounds fractional CSS pixels up on some scaled displays.
  const availableWidth=Math.max(0,Math.floor(wrap.getBoundingClientRect().width-wrap.offsetWidth+wrap.clientWidth));
  const fitted=fitColumnWidths(columns.map(column=>({key:column.dataset.column,width:Number(column.dataset.width),fixed:column.hasAttribute('data-fixed'),manual:Object.hasOwn(columnWidths,column.dataset.column)})),availableWidth);
- columns.forEach((column,index)=>column.style.width=fitted.widths[index]+'px');
- table.style.minWidth=fitted.total+'px';
- table.style.width=fitted.total+'px';
+ const writeWidth=(element,value)=>{if(element.style.width!==value)element.style.width=value;};
+ columns.forEach((column,index)=>writeWidth(column,fitted.widths[index]+'px'));
+ if(table.style.minWidth!==fitted.total+'px')table.style.minWidth=fitted.total+'px';
+ writeWidth(table,fitted.total+'px');
  for(const handle of $('head').querySelectorAll('[data-resize-column]')){
   const width=Math.round(handle.closest('th').getBoundingClientRect().width);
   handle.setAttribute('aria-valuemin',Math.min(minimumColumnWidth(handle.dataset.resizeColumn),width));
@@ -438,6 +445,8 @@ function resizeColumns(){
  resizeAssessmentFields();
 }
 new ResizeObserver(resizeColumns).observe(document.querySelector('.table-wrap'));
+new MutationObserver(resizeColumns).observe($('status-presets'),{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['hidden']});
+window.addEventListener('resize',resizeColumns);
 function render(){
  syncViewLayout();
  saveViewState();
@@ -1050,7 +1059,7 @@ function layoutSidebarSpace(){
 }
 const sidebarSpaceObserver=new ResizeObserver(updateSidebarSpace);
 sidebarSpaceObserver.observe(sidebarShell.parentElement);
-document.fonts?.addEventListener('loadingdone',()=>{sidebarMeasurementKey='';updateSidebarSpace();});
+document.fonts?.addEventListener('loadingdone',()=>{sidebarMeasurementKey='';updateSidebarSpace();resizeColumns();});
 setSidebarDensity(sidebarDensity,false);
 sidebarRail.addEventListener('click',updateSidebarSpace);
 sidebarSizeHandle.addEventListener('pointerdown',event=>{

@@ -4,6 +4,13 @@
 
 --------------------
 
+## 2026-11-28 — Complete responsive resize batching[​](#5vqb)
+
+- Reviewed JobTracker 6baec4d16f086db42da0515f4da44f314de5591c, itself adapted from this wrapper's c00e12d. Column shrinking/minimums, whole-pixel allocation, compact labels, scrollbar gutter, sidebar caching and tighter spacing were already present; retained our rail, pinning, manual density and portable exports/settings. Did not copy JobTracker metadata or its simpler navigation.
+- Ported the missing table-resize scheduler and unchanged-width write avoidance; requests coalesce once per animation frame and read the current columns. Existing drafts/focus and saved widths remain intact. No schema, data or preference migration.
+- Focused responsive/column/editor-UI and wrapper/API checks passed. Disposable Chrome at 580–1800 px, emulated device scale 1.25, verified label switching, pinned/full navigation, keyboard width changes/persistence and retained drafts; no browser exceptions. Scrolling begins at the existing column minimums. Screenshot inspected; physical display scaling, Firefox and touch remain unverified. Temporary fixture/browser/server removed. No live restart, source edits, push or ZIP build.
+
+
 ## 2026-11-28 — Recovery selection checks narrowed; M7.2/M7.3 closed (Claude)[​](#5dpw)
 
 - Reviewed Codex's second-round fixes (f072e01). Two are kept unchanged: reviewed files no longer waive capture of recognizable finds, and `setup-reset --active-portals` reconciles portal membership through a journalled full replay.
