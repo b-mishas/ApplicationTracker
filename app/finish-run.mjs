@@ -50,6 +50,8 @@ export function finishRun(root, runId, today = new Date().toISOString().slice(0,
   }
   // A due source without any evidence line was never checked.
   const dueFile = path.join(folder, 'due.json'), due = fs.existsSync(dueFile) ? readJson(dueFile) : null;
+  if (due !== null) sourceSelections(dueFile);
+  const inherited = previousRetry(root, runId).retry; // Validate recovery evidence before any bookkeeping writes.
   const missing = due ? Object.entries(due).flatMap(([kind, names]) => (names || []).filter(n => !evidence.has(`${kind}|${n}`)).map(n => `${kind} ${n}: no evidence`))
     : ['due.json missing: due sources not reconciled'];
   const sources = {};
@@ -77,6 +79,10 @@ export function finishRun(root, runId, today = new Date().toISOString().slice(0,
   // Link finder.
   const links = linesOf(folder, /^links-.*\.jsonl$/);
   const notFound = links.filter(l => !l.found);
+  // Matched: the page found was then read with description text (JobTracker 27 Nov: a found but unreadable page made
+  // the summary's "found and matched" 0 while finish.json said found 1).
+  const readKeys = new Set(reads.filter(r => r.text === 'full' || r.text === 'partial').flatMap(looseKeys));
+  const matched = links.filter(l => l.found && looseKeys({url: l.url}).some(k => readKeys.has(k)));
 
   // Shortlisted refreshes: attempted vs confirmed, only for records actually checked, dated by the run's own date, so a
   // replay of an older run never moves a newer date.
@@ -109,7 +115,7 @@ export function finishRun(root, runId, today = new Date().toISOString().slice(0,
   const unchecked = notChecked.filter(isSource).map(line), diagnostics = notChecked.filter(e => !isSource(e)).map(line);
   // Carried source work stays owed until checked: leaving it out of due.json does not cancel it (a setup reset does).
   const listed = new Set([...unchecked, ...missing].map(keyOf));
-  const carried = previousRetry(root, runId).retry.filter(item => keyOf(item) && evidence.get(keyOf(item))?.status !== 'checked' && !listed.has(keyOf(item)));
+  const carried = inherited.filter(item => keyOf(item) && evidence.get(keyOf(item))?.status !== 'checked' && !listed.has(keyOf(item)));
   const retry = [...unchecked, ...missing, ...carried, ...unconfirmed.map(u => `refresh ${u}`), ...unknownIds.map(id => `refresh ${id}: no Shortlisted record matches`),
     ...ratedWithoutFull.map(r => `reread ${r}`), ...noAttemptRecord.map(r => `reread ${r} | no reading recorded`), ...pending.map(p => `${p.startsWith('assessed, not imported') ? 'import' : /^(no state|unknown state|unreadable ledger)/.test(p) ? 'repair' : 'decide'} ${p}`)];
   const report = {
@@ -117,11 +123,12 @@ export function finishRun(root, runId, today = new Date().toISOString().slice(0,
     searchCoverage: retry.length ? 'partial' : 'complete',
     import: {added: added.length, addedBySource},
     ledger: {finds: ledger.length, ...count(ledger, r => String(r.state || 'no state').toLowerCase())},
-    reads: {attempts: reads.length, candidates: candidates.size, byLead: reads.filter(r => r.by === 'lead').length, ...count(reads, r => r.text || 'unlabelled'), closed: reads.filter(r => String(r.closure || '').trim()).length, postingReviewed: reviewed.length, ratedWithoutFull, noAttemptRecord},
-    linkFinder: {sent: links.length, found: links.length - notFound.length, notFound: notFound.length, notFoundWithoutReason: notFound.filter(l => !String(l.error || '').trim()).length},
+    reads: {attempts: reads.length, candidates: candidates.size, byLead: reads.filter(r => r.by === 'lead').length, ...count(reads, r => r.text || 'unlabelled'), closed: reads.filter(r => String(r.closure || '').trim()).length, postingReviewed: reviewed.length, titleOnly: ledger.filter(r => r.basis === 'Title only').length, ratedWithoutFull, noAttemptRecord},
+    linkFinder: {sent: links.length, found: links.length - notFound.length, matched: matched.length, notFound: notFound.length, notFoundWithoutReason: notFound.filter(l => !String(l.error || '').trim()).length},
     refreshes: {done: refreshRows.length, confirmed: refreshRows.length - unconfirmed.length - unknownIds.length, unconfirmed, unknownIds},
     // Sources left partial or failed without an observed error: the lead retries each once before the summary.
     withoutError: notChecked.filter(isSource).filter(e => !String(e.error || '').trim()).map(line),
+    due: due ? {employer: (due.employer || []).length, portal: (due.portal || []).length} : null,
     sources, evidence: [...evidence.values()], retry, diagnostics,
   };
   writeJson(path.join(folder, 'finish.json'), report);
@@ -131,6 +138,21 @@ export function finishRun(root, runId, today = new Date().toISOString().slice(0,
 
 const keyOf = item => { const m = String(item).match(/^(employer|portal) (.+?): /); return m ? `${m[1]}|${m[2]}` : null; };
 const optionalJson = file => { try { return readJson(file); } catch { return null; } };
+// Missing selections are allowed for legacy/title-only folders. Existing invalid evidence is not an empty list.
+function sourceSelections(file) {
+  try {
+    const d = readJson(file);
+    const source = s => s && ['employer', 'portal'].includes(s.kind) && typeof s.source === 'string' && !!s.source.trim();
+    if (path.basename(file) === 'due-selection.json') {
+      if (!d || !Array.isArray(d.sources) || !d.sources.every(source)) throw Error('expected a sources array of employer/portal names');
+      return d.sources.map(s => [s.kind, s.source]);
+    }
+    if (!d || Array.isArray(d) || Object.keys(d).some(k => !['employer', 'portal'].includes(k)) || !['employer', 'portal'].every(k => Array.isArray(d[k]) && d[k].every(s => typeof s === 'string' && !!s.trim()))) throw Error('expected employer and portal arrays of names');
+    return Object.entries(d).flatMap(([kind, names]) => names.map(name => [kind, name]));
+  } catch (error) {
+    throw Error(`Source selections cannot be read from ${file}: ${error.message}. Restore or reconstruct this file from retained run evidence before finishing; do not delete it or substitute an empty list.`);
+  }
+}
 // A finish record counts only when it is complete enough to trust; anything less is unknown evidence, not success.
 const validFinish = (folder, runId) => { const f = optionalJson(path.join(folder, 'finish.json')); return f && f.runId === runId && ['complete', 'partial'].includes(f.searchCoverage) && Array.isArray(f.retry) ? f : null; };
 
@@ -148,6 +170,8 @@ export function previousRetry(root, runId) {
   const target = runId ? {...info(runId), finish: null} : null;
   const all = fs.existsSync(runs) ? fs.readdirSync(runs).filter(n => n !== runId && fs.statSync(path.join(runs, n)).isDirectory()).map(info) : [];
   const earlier = all.filter(r => !target || order(r, target) < 0).sort(order);
+  // Validate before choosing a finish cutoff, so a later finished run cannot hide damaged evidence.
+  for (const r of earlier) r.selections = ['due.json', 'due-selection.json'].map(f => path.join(r.folder, f)).filter(fs.existsSync).flatMap(sourceSelections);
   const fromIndex = earlier.findLastIndex(r => r.finish), from = earlier[fromIndex] || null;
   const owed = new Map(), outcome = new Map(), at = e => Date.parse(e.at) || 0;
   for (const item of from ? from.finish.retry : []) owed.set(keyOf(item) || item, {item, index: fromIndex});
@@ -155,12 +179,9 @@ export function previousRetry(root, runId) {
     if (index <= fromIndex || r.finish) return;
     // shortcut: undated lines sort first within their run instead of finishRun's conflict handling; legacy runs only.
     for (const e of filesOf(r.folder, /^(source-evidence|evidence-.*)\.jsonl$/).flatMap(rowsOf).sort((a, b) => at(a) - at(b))) outcome.set(`${e.kind}|${e.source}`, {status: e.status, index});
-    for (const file of ['due.json', 'due-selection.json'].map(f => path.join(r.folder, f)).filter(fs.existsSync)) {
-      const d = optionalJson(file) || {};  // due-selection.json: the earlier helper's journal, {sources: [{kind, source}]}
-      for (const [kind, source] of Array.isArray(d.sources) ? d.sources.map(s => [s.kind, s.source]) : Object.entries(d).flatMap(([k, list]) => Array.isArray(list) ? list.map(s => [k, s]) : [])) {
-        const key = `${kind}|${source}`;
-        owed.set(key, {item: owed.get(key)?.item || `${kind} ${source}: not checked in unfinished run ${r.name}`, index});
-      }
+    for (const [kind, source] of r.selections) {
+      const key = `${kind}|${source}`;
+      owed.set(key, {item: owed.get(key)?.item || `${kind} ${source}: not checked in unfinished run ${r.name}`, index});
     }
   });
   const reports = path.join(root, 'reports'), backups = path.join(reports, 'setup-backups');
@@ -185,11 +206,13 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   // A wrong ROOT or a missing mount would hide the run folder: refuse instead.
   if (!fs.existsSync(path.join(root, 'jobs.json'))) { console.error(`jobs.json not found in ${root}: run from the verified ROOT`); process.exit(2); }
   // --retry-for <run-id>: print the retry list this run must carry (Setup), one item per line, after a FROM line.
-  if (retryFor) { const {from, retry} = previousRetry(root, retryFor); console.log(`FROM ${from || 'none'}`); for (const item of retry) console.log(item); process.exit(0); }
-  if (args.length !== 1 || args[0].startsWith('--')) { console.error('Usage: node app/finish-run.mjs [--today YYYY-MM-DD] <run-id> | --retry-for <run-id>'); process.exit(1); }
-  if (!fs.existsSync(path.join(root, 'reports', 'coverage.json'))) { console.error(`coverage.json not found in ${root}/reports: write it before finishing`); process.exit(2); }
-  try {
-    const r = finishRun(root, args[0], today);
-    console.log(`RESULT ${JSON.stringify({searchCoverage: r.searchCoverage, added: r.import.added, retry: r.retry.length, ratedWithoutFull: r.reads.ratedWithoutFull.length, noAttemptRecord: r.reads.noAttemptRecord.length, refreshUnconfirmed: r.refreshes.unconfirmed.length, withoutError: r.withoutError.length, dropped: r.dropped})}`);
-  } catch (error) { console.error(error.message); process.exitCode = 1; }
+  if (retryFor) { try { const {from, retry} = previousRetry(root, retryFor); console.log(`FROM ${from || 'none'}`); for (const item of retry) console.log(item); } catch(error) { console.error(error.message); process.exitCode = 2; } }
+  else {
+    if (args.length !== 1 || args[0].startsWith('--')) { console.error('Usage: node app/finish-run.mjs [--today YYYY-MM-DD] <run-id> | --retry-for <run-id>'); process.exit(1); }
+    if (!fs.existsSync(path.join(root, 'reports', 'coverage.json'))) { console.error(`coverage.json not found in ${root}/reports: write it before finishing`); process.exit(2); }
+    try {
+      const r = finishRun(root, args[0], today);
+      console.log(`RESULT ${JSON.stringify({searchCoverage: r.searchCoverage, added: r.import.added, retry: r.retry.length, ratedWithoutFull: r.reads.ratedWithoutFull.length, noAttemptRecord: r.reads.noAttemptRecord.length, refreshUnconfirmed: r.refreshes.unconfirmed.length, withoutError: r.withoutError.length, dropped: r.dropped})}`);
+    } catch (error) { console.error(error.message); process.exitCode = 1; }
+  }
 }

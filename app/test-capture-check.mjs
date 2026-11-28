@@ -228,7 +228,7 @@ try {
     {company: 'Unrelated GmbH', title: 'Something Else', location: 'Graz', url: 'https://jobs.bi.test/job/Vienna-Principal-Scientist/1456694033/'},
   ])]);
   assert.deepEqual(shared.map(kind), ['new', 'new', 'similar']);
-  assert.match(shared[2], /≈ v2 \(Applied\) \(same URL or job ID, other company label\)$/);
+  assert.match(shared[2], /≈ v2 \(Applied\) \(same URL or job ID, other company label or tenant\)$/);
   // Job IDs are scoped to one ATS tenant: Bayer and Bayer CropScience sharing a Workday number are a hint, not known.
   const bayer = {company: 'Bayer', title: 'Lab Data Lead', location: 'Berlin', url: 'https://bayer.wd3.test/Careers/job/Berlin/Lab-Data-Lead_R0123', provider: 'workday', providerJobId: 'R0123'};
   const crop = {company: 'Bayer CropScience', title: 'Field Trial Manager', location: 'Monheim', url: 'https://bayercrop.wd5.test/Ext/job/Monheim/Field-Trial-Manager_R0123', provider: 'workday', providerJobId: 'R0123'};
@@ -241,7 +241,7 @@ try {
     for (const [run, row] of Object.entries(runs)) {
       const folder = path.join(dir, 'reports', 'runs', run); fs.mkdirSync(folder, {recursive: true});
       fs.writeFileSync(path.join(folder, 'run-completion.json'), JSON.stringify({profile: profileHash(dir)}));
-      fs.writeFileSync(path.join(folder, 'run-ledger.jsonl'), JSON.stringify(row) + '\n');
+      fs.writeFileSync(path.join(folder, 'run-ledger.jsonl'), [row].flat().map(r => JSON.stringify(r)).join('\n') + '\n');
     }
     return dir;
   };
@@ -253,6 +253,25 @@ try {
     'run-202611250900-bay1': {...bayer, state: 'pending'},
     'run-202611260900-bay2': {...crop, state: 'excluded', reason: 'agronomy'},
   })).slice(1).map(l => l.split(' | ').slice(0, 4).join(' | ')), ['open | pending | run-202611250900-bay1 | Bayer']);
+  // JobTracker cbae28a/73497ef. One employer label, two Workday tenants with the same requisition number: two vacancies.
+  // One LinkedIn vacancy URL under "Alpha" and "Alpha Research" with another advertised title: one vacancy.
+  const ten1 = {company: 'Corvid', title: 'Assay Lead', location: 'Basel', url: 'https://corvid.wd3.myworkdayjobs.com/Ext/job/Basel/Assay-Lead_R0777', provider: 'workday', providerJobId: 'R0777'};
+  const ten2 = {company: 'Corvid', title: 'Plant Engineer', location: 'Visp', url: 'https://wd5.myworkdaysite.com/recruiting/corvidops/Ops/job/Visp/Plant-Engineer_R0777', provider: 'workday', providerJobId: 'R0777'};
+  const li1 = {company: 'Alpha', title: 'Lab Informatics Lead', location: 'Zug', url: 'https://www.linkedin.com/jobs/view/4499000111/'};
+  const li2 = {company: 'Alpha Research', title: 'Head of Lab Informatics', location: 'Zug', url: 'https://www.linkedin.com/comm/jobs/view/4499000111'};
+  setRoot(variantRoot, []);
+  assert.deepEqual(check(variantRoot, [jsonl('tenants.jsonl', [ten1, ten2, li1, li2])]).map(kind), ['new', 'new', 'new', 'repeat']);
+  assert.deepEqual(open(ledgerRoot('pairs', {
+    'run-202611250900-pr01': [ten1, li1].map(r => ({...r, state: 'pending'})),
+    'run-202611260900-pr02': [ten2, li2].map(r => ({...r, state: 'excluded', reason: 'test'})),
+  })).slice(1).map(l => l.split(' | ').slice(0, 5).join(' | ')), ['open | pending | run-202611250900-pr01 | Corvid | Assay Lead']);
+  // An assessed vacancy of the other tenant is not imported because jobs.json holds the first tenant's same requisition.
+  const stored1 = {id: 'c1', status: 'New', company: 'Corvid', title: 'Assay Lead', locationRaw: 'Basel', url: ten1.url, linkType: 'posting', provider: 'workday', providerJobId: 'R0777'};
+  const importRoot = ledgerRoot('imported', {'run-202611270900-imp1': {...ten2, state: 'assessed', fit: 3}});
+  setRoot(importRoot, [stored1]);
+  assert.deepEqual(open(importRoot).slice(1).map(l => l.split(' | ').slice(0, 2).join(' | ')), ['open | assessed, not imported']);
+  setRoot(importRoot, [stored1, {id: 'c2', status: 'New', company: 'Corvid', title: 'Plant Engineer', locationRaw: 'Visp', url: ten2.url, linkType: 'posting', provider: 'workday', providerJobId: 'R0777'}]);
+  assert.deepEqual(open(importRoot).slice(1), ['open: none']);
   console.log('capture-check: all scenarios passed');
 } finally {
   fs.rmSync(directory, {recursive: true, force: true});

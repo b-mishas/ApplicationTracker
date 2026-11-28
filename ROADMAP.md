@@ -35,7 +35,7 @@ A completion checklist with explicit states (done, not due, deferred, partial, f
 
 ## 5. State-driven search orchestration
 
-Keeps every vacancy found from being lost between steps, sessions and interrupted runs, and makes the summary agree with what was actually done. After thirteen milestones of rehearsals, the design is a read-only script, `app/capture-check.mjs`, plus a run ledger the agent keeps itself; a fuller state helper was built, measured and retired. Details: [orchestration roadmap](agent/orchestration/ORCHESTRATION_ROADMAP.md).
+Keeps every vacancy found from being lost between steps, sessions and interrupted runs, and makes the summary agree with what was actually done. After thirteen milestones of rehearsals, the design is a read-only script, `app/capture-check.mjs`, plus a run ledger the agent writes only through `app/ledger.mjs`; a fuller state helper was built, measured and retired. Details: [orchestration roadmap](agent/orchestration/ORCHESTRATION_ROADMAP.md).
 
 **Foundations**
 - [x] Run evidence files after the failed rehearsal (run-completion.json, source-evidence.jsonl)
@@ -53,7 +53,9 @@ Keeps every vacancy found from being lost between steps, sessions and interrupte
 - [x] Name variants, keyless lines kept apart, all URLs kept for the import check
 
 **Prove in real runs**
-- [ ] Watch 2–3 scheduled searches (JobTracker's first): does `--open` agree with Not done, and what does a run cost?
+- [x] Watch scheduled searches (JobTracker, 23 and 27 Nov): `--open` agreed with Not done both times, nothing dropped was lost; USD 4.71 and 10.11
+- [x] Ledger written by a tested script (`app/ledger.mjs`, from JobTracker), after the 27 Nov lead kept it with one-off scripts
+- [ ] One scheduled run that writes its ledger only through `ledger.mjs`
 - [ ] Enforce the finish and re-rating rules in code, if runs show the prose is not followed; `finish-run.mjs` now derives the retry list and complete/partial, re-rating still relies on the prose (PLAN.md item 2)
 - [ ] Recognise a LinkedIn alert and the employer posting of one job as the same vacancy (PLAN.md item 3)
 

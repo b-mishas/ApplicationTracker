@@ -32,6 +32,7 @@ export async function readSetupReset(root){
  assert(receipt.status!=='complete' || instant(receipt.completedAt),'Completed setup reset lacks a valid completion time');
  assert(receipt.mode===undefined || ['all','employers'].includes(receipt.mode),'Invalid reset replay mode');
  assert(receipt.mode!=='employers' || Array.isArray(receipt.employers) && receipt.employers.every(name=>typeof name==='string' && name),'Invalid selective reset employer list');
+ assert(receipt.activePortals===undefined || receipt.mode==='all' && Array.isArray(receipt.activePortals) && receipt.activePortals.every(name=>typeof name==='string' && !!name.trim() && name===name.trim()) && new Set(receipt.activePortals).size===receipt.activePortals.length,'Invalid reset active portal list');
  return receipt;
 }
 async function resetReadiness(root){

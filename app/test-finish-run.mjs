@@ -35,7 +35,9 @@ put('read-0.jsonl', [
 ]);
 // The lead's own reread of the LinkedIn posting, under another company spelling and URL form.
 put('read-lead.jsonl', [{url: 'https://www.linkedin.com/jobs/view/4491000777/', company: 'Ardent', advertisedTitle: 'Head of LIMS', text: 'full', by: 'lead'}]);
-put('links-1.jsonl', [{title: 'Data Lead', company: 'Moss', found: false}, {title: 'X', company: 'Y', found: false, method: '3 searches', error: 'no employer page'}]);
+// Found pages: Kestrel's was then read (matched), Fjord's never (found, not matched: JobTracker 27 Nov).
+put('links-1.jsonl', [{title: 'Data Lead', company: 'Moss', found: false}, {title: 'X', company: 'Y', found: false, method: '3 searches', error: 'no employer page'},
+  {title: 'Principal Scientist', company: 'Kestrel', found: true, url: 'https://jobs.kestrel.test/p/1'}, {title: 'Lab Lead', company: 'Fjord', found: true, url: 'https://fjord.test/jobs/9'}]);
 put('refresh-1.jsonl', [
   {jobId: 'aaaaaaaa', company: 'Nordkamm', result: 'open', text: 'full'},
   {jobId: 'bbbbbbbb-2222', company: 'Veltrum', result: 'unconfirmed', text: 'none', error: 'page not rendered'},
@@ -67,7 +69,9 @@ assert.deepEqual(first.ledger, {finds: 6, assessed: 1, excluded: 4, pending: 1})
 assert.deepEqual(first.reads.ratedWithoutFull, ['Kestrel | Principal Scientist | assessed', 'Corvid | ELN Owner | excluded']);
 assert.deepEqual(first.reads.noAttemptRecord, ['Fjord | Lab Lead | excluded']);
 assert.equal(first.reads.byLead, 1);
-assert.deepEqual(first.linkFinder, {sent: 2, found: 0, notFound: 2, notFoundWithoutReason: 1});
+assert.deepEqual(first.linkFinder, {sent: 4, found: 2, matched: 1, notFound: 2, notFoundWithoutReason: 1});
+assert.equal(first.reads.titleOnly, 0);
+assert.deepEqual(first.due, {employer: 5, portal: 1});
 assert.deepEqual(first.sources, {employer: {partial: 3, checked: 1, failed: 1, deferred: 1}, alerts: {checked: 1}});
 assert.equal(first.evidence.find(e => e.source === 'Lonza').attempts.length, 2);
 assert.deepEqual(first.diagnostics, ['employer Board script: deferred']);

@@ -32,10 +32,11 @@ const empty=async(dir,files)=>(await Promise.all(files.map(f=>fs.readFile(path.j
 async function unresolved(dir,name,files,ledgerFinds,reviewed){
  const missing=[],unknown=[];
  for(const rel of files){
-  if(RECORDS.test(rel) || reviewed.has(`${name}/${rel}`) || !(await fs.readFile(path.join(dir,rel),'utf8')).trim())continue;
-  if(!/\.jsonl?$/.test(rel)){unknown.push(rel);continue;}
+  if(RECORDS.test(rel) || !(await fs.readFile(path.join(dir,rel),'utf8')).trim())continue;
+  const acknowledged=reviewed.has(`${name}/${rel}`);
+  if(!/\.jsonl?$/.test(rel)){if(!acknowledged)unknown.push(rel);continue;}
   let finds;try{finds=rowsOf(path.join(dir,rel)).map(findOf).filter(f=>f.company && f.title);}catch{finds=[];}
-  if(!finds.length){unknown.push(rel);continue;}
+  if(!finds.length){if(!acknowledged)unknown.push(rel);continue;}
   for(const find of finds){
    const ids=strongIds(find);
    const found=ledgerFinds.some(other=>other.company===find.company && (ids.length?strongIds(other).some(id=>ids.includes(id)):other.title===find.title && other.location===find.location));
@@ -87,7 +88,8 @@ export async function setupSearchProgress(root,state,snapshot,reset){
  if(latest.manifest.status==='finished' && !validFinish(finish,latest.name))blockers.push(`Run ${latest.name} is marked finished without a valid finish.json. The next run carries its due sources; searching continues.`);
  const completedAt=reset.receipt?.status==='complete'?Date.parse(reset.receipt.completedAt):-Infinity;
  if(latest.manifest.setupScope!==snapshot.scope || latest.at<completedAt)blockers.push(`The latest run ${latest.name} used an earlier configuration. The next scheduled run searches with the current one.`);
- const {retry:carried}=previousRetry(data);
+ let carried=[];
+ try{carried=previousRetry(data).retry;}catch(error){blockers.push(error.message);}
  if(carried.length)blockers.push(`${carried.length} item(s) carry over to the next run: ${some(carried)}. The next run retries them; searching continues.`);
  const coverage=await optional(path.join(data,'reports/coverage.json'));
  if(!coverage)blockers.push('coverage.json is missing, so no checkpoint shows completed search. The next run creates it.');

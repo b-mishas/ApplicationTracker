@@ -4,11 +4,11 @@ Updated 2026-11-28T08:46:00Z — Claude.
 
 ## Scope and checkout
 
-User-approved plain-language rewrite of START_HERE.html and renaming of the starter files. Main at 861116f, equal to the locally recorded origin/main (not fetched); remote/CI unverified. Nothing committed or pushed for this work; the user asked for implementation only.
+User-approved plain-language rewrite of START_HERE.html and renaming of the starter files. Main at 861116f, equal to the locally recorded origin/main (not fetched); remote/CI unverified. Committed as 7bb16e6 at the user's request (this file then updated in the working tree); not pushed.
 
 The same checkout holds uncommitted agent-side changes not made in this session (agent/, templates/agent/, app/finish-run.mjs, setup-*.mjs, app/SETUP_WORKFLOW.md, app/SEARCH_WORKFLOW.md, INTERFACE_FOR_TRACKER.md, app/test-recovery-outcomes.mjs); see HANDOFF_AGENT.md. Untracked design/ left alone. Commit only the files below.
 
-## Changed (uncommitted)
+## Changed (7bb16e6)
 
 - Renamed (git mv): `Start/Restart/Stop (Windows).cmd` → `Application Tracker.cmd`, `Restart tracker.cmd`, `Stop tracker.cmd`; the Mac `.command` files likewise.
 - scripts/build-release.mjs, scripts/test-release.mjs, app/test-startup.mjs: new names. app/README.md: "Open the Application Tracker file".
@@ -28,4 +28,4 @@ npm test: exit 0 (test-startup runs the renamed Windows starters). Built-in brow
 
 ## Next
 
-User review and commit (`[Wrapper]`), then rebuild and run scripts/test-release.mjs. No active operations.
+Rebuild and run scripts/test-release.mjs. No active operations.

@@ -1,5 +1,9 @@
 # Orchestration implementation history
 
+## 2026-11-28 — Ledger script from JobTracker's real runs (Claude)
+
+Evidence: JobTracker's two scheduled runs with the capture check (23 and 27 Nov). `--open` agreed with Not done both times and no dropped find was lost, but on 27 Nov the lead kept the ledger with one-off scripts editing lines by number; replaying that run's alert files through JobTracker's ledger script gave 319 lines instead of 478 (the rest were link-less namesakes and repeats it had merged by hand). Ported `app/ledger.mjs` (add/set), `classify` and tenant-aware identity in capture-check, and the finish-run counts the summary copies. This replaces milestone 13's "agent keeps its own ledger" with "agent writes the ledger only through a tested script"; capture-check itself still writes nothing. Limitations: fixture-tested only; no run of this routine with it.
+
 ## 2026-11-28 — Review fixes to the simplified recovery
 
 Codex rejected the accepted gap that a finished run could drop carried work, and found four more defects. The design is unchanged in shape:

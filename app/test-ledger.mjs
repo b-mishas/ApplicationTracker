@@ -1,0 +1,94 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import {add, set} from './ledger.mjs';
+import {open} from './capture-check.mjs';
+
+const root = fs.mkdtempSync(path.join(os.tmpdir(), 'ledger-'));
+const runId = 'run-202611271816-test', folder = path.join(root, 'reports', 'runs', runId);
+fs.mkdirSync(folder, {recursive: true});
+fs.writeFileSync(path.join(root, 'jobs.json'), JSON.stringify({schemaVersion: 1, jobs: [
+  {id: 'rec-1', company: 'Veltrum', title: 'Stored role', status: 'Dismissed', url: 'https://jobs.example.com/veltrum/1'},
+]}));
+fs.writeFileSync(path.join(root, 'reports', 'coverage.json'), JSON.stringify({dropped: [
+  {provider: 'linkedin', providerJobId: '900', url: '', company: 'Nordkamm', title: 'Old drop', reason: 'low fit', droppedAt: '2026-11-20'},
+]}));
+fs.writeFileSync(path.join(folder, 'run-completion.json'), JSON.stringify({runId, status: 'started', inputs: []}));
+const ledgerFile = path.join(folder, 'run-ledger.jsonl'), ledger = () => fs.readFileSync(ledgerFile, 'utf8').trim().split('\n').map(l => JSON.parse(l));
+const write = (name, rows) => { const f = path.join(folder, name); fs.writeFileSync(f, rows.map(r => JSON.stringify(r)).join('\n') + '\n'); return f; };
+const kinds = lines => lines.map(l => l.split(' | ')[0]);
+
+// First file: known record, previously dropped, new, a repeat in the same file, a link-less pair with one name, a
+// link-less namesake elsewhere (similar), the known record again, a find without source.
+const mailA = write('mail-A.jsonl', [
+  {company: 'Veltrum', title: 'Stored role', url: 'https://jobs.example.com/veltrum/1', source: 'LinkedIn alert'},
+  {company: 'Nordkamm', title: 'Old drop', provider: 'linkedin', providerJobId: '900', url: 'https://www.linkedin.com/jobs/view/900/', source: 'LinkedIn alert'},
+  {company: 'Corvid Bio', title: 'Protein Engineer', location: 'Basel', provider: 'linkedin', providerJobId: '501', url: 'https://www.linkedin.com/jobs/view/501/', source: 'LinkedIn alert', mail: 'm1'},
+  {company: 'Corvid Bio', title: 'Protein Engineer', location: 'Basel', provider: 'linkedin', providerJobId: '501', url: 'https://www.linkedin.com/jobs/view/501/', source: 'LinkedIn alert', mail: 'm2'},
+  {company: 'Halden GmbH', title: 'Data Steward', location: 'Köln', source: 'jobvector alert', mail: 'm3'},
+  {company: 'Halden GmbH', title: 'Data Steward', location: 'Köln', source: 'jobvector alert', mail: 'm4'},
+  {company: 'Halden GmbH', title: 'Data Steward', source: 'jobvector alert', mail: 'm5'},
+  {company: 'Veltrum', title: 'Stored role', url: 'https://jobs.example.com/veltrum/1', source: 'Indeed alert'},
+  {company: 'Nosource', title: 'Scientist'},
+]);
+const first = add(root, runId, [mailA]);
+assert.deepEqual(kinds(first.lines), ['known', 'known', 'new', 'repeat', 'new', 'repeat', 'similar', 'known', 'invalid']);
+assert.ok(first.lines[5].endsWith('(same name, no link)'));
+assert.ok(first.lines[8].endsWith('(needs source)'));
+assert.deepEqual(first.counts, {known: 3, new: 2, repeat: 2, similar: 1, invalid: 1});
+let rows = ledger();
+assert.equal(rows.length, 6, 'repeats merged, invalid skipped');
+assert.deepEqual(rows.map(r => r.state), ['duplicate', 'duplicate', 'pending', 'pending', 'pending', 'duplicate']);
+assert.ok(rows[0].reason.startsWith('known record rec-1'));
+assert.ok(rows[1].reason.startsWith('previously dropped: low fit'));
+assert.deepEqual(rows[2].sources.map(s => s.mail), ['m1', 'm2'], 'repeat source on the existing line');
+assert.deepEqual(rows[3].sources.map(s => s.mail), ['m3', 'm4'], 'link-less namesake merged');
+assert.ok(rows[4].similar.startsWith('this call: Halden GmbH | Data Steward | Köln'), 'other location stays a similar line');
+assert.deepEqual(JSON.parse(fs.readFileSync(path.join(folder, 'run-completion.json'), 'utf8')).inputs, ['mail-A.jsonl']);
+
+// Second file: the same vacancy from a company board repeats a ledger line: no new line; the file is listed once.
+const board = write('companies-A.jsonl', [{company: 'Corvid Bio', title: 'Protein Engineer', location: 'Basel', provider: 'linkedin', providerJobId: '501', url: 'https://www.linkedin.com/jobs/view/501/', source: 'company board'}]);
+assert.deepEqual(kinds(add(root, runId, [board]).lines), ['repeat']);
+add(root, runId, [board]);
+rows = ledger();
+assert.equal(rows.length, 6);
+assert.deepEqual(rows[2].sources.map(s => s.label), ['LinkedIn alert', 'LinkedIn alert', 'company board']);
+assert.equal(JSON.parse(fs.readFileSync(path.join(folder, 'run-completion.json'), 'utf8')).inputs.length, 2);
+
+// Decisions by find identity, not line number. An error anywhere writes nothing.
+const corvid = 'Corvid Bio | Protein Engineer | Basel | https://www.linkedin.com/jobs/view/501/';
+const halden = 'Halden GmbH | Data Steward | Köln', other = 'Halden GmbH | Data Steward | Unknown';
+const stored = 'Veltrum | Stored role | Unknown | https://jobs.example.com/veltrum/1';
+const bad = write('bad.jsonl', [
+  {find: corvid, state: 'assessed', fit: 4, basis: 'Posting reviewed'},
+  {find: 'Nobody | Nothing | Unknown', state: 'excluded', reason: 'x'},
+  {find: halden, state: 'excluded'},
+  {find: halden, state: 'rated'},
+  {find: stored, state: 'excluded', reason: 'two lines, none pending'},
+]);
+const refused = set(root, runId, bad);
+assert.equal(refused.updated, 0);
+assert.deepEqual(refused.errors.map(e => e.split(': ')[0]), ['decision 2', 'decision 3', 'decision 4', 'decision 5']);
+assert.ok(refused.errors[3].includes('ambiguous (2 lines, 0 pending)'));
+assert.deepEqual(ledger(), rows, 'nothing written on error');
+
+// sameAs makes a line the duplicate of another and moves its sources there.
+const good = write('good.jsonl', [
+  {find: corvid, state: 'assessed', fit: 4, basis: 'Posting reviewed'},
+  {find: other, sameAs: halden},
+]);
+assert.deepEqual(set(root, runId, good), {errors: [], updated: 2});
+rows = ledger();
+assert.equal(rows[2].state, 'assessed');
+assert.equal(rows[2].fit, 4);
+assert.equal(rows[4].state, 'duplicate');
+assert.ok(rows[4].reason.startsWith('same vacancy as Halden GmbH'));
+assert.equal(rows[3].state, 'pending', 'the sameAs target keeps its state');
+assert.deepEqual(rows[3].sources.map(s => s.mail), ['m3', 'm4', 'm5'], 'sources moved to the sameAs line');
+
+// The rest of the toolchain reads the result: the assessed find stays open until imported, the pending one too.
+assert.deepEqual(open(root, [ledgerFile]).filter(l => l.startsWith('open |')).map(l => l.split(' | ')[1]), ['assessed, not imported', 'pending']);
+
+fs.rmSync(root, {recursive: true, force: true});
+console.log('ledger tests passed');

@@ -6,6 +6,7 @@ import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import {fileURLToPath,pathToFileURL} from 'node:url';
+import {execFileSync} from 'node:child_process';
 
 const retryKeys=retry=>retry.map(item=>item.match(/^(employer|portal) (.+?): /)).filter(Boolean).map(m=>`${m[1]}|${m[2]}`);
 const today=()=>new Date().toISOString().slice(0,10);
@@ -274,6 +275,78 @@ export const compatibility=[
  }],
 ];
 
+// Regression cases for the second review; the pinned baseline has no active-portals reset option.
+export const reviewFixes=[
+ ['Review acknowledgement never waives capture of recognizable finds',async w=>{
+  const a=await w.run('a');await w.finish(a);
+  const orphan=await w.folder('orphan',{'results.json':JSON.stringify([find]),'notes.txt':'Reviewed support material'});
+  const b=await w.run('b');await w.finish(b);
+  const mf=`${w.runDir(b)}/run-completion.json`;
+  await w.put(mf,{...await w.json(mf),reviewed:[`${orphan}/results.json`,`${orphan}/notes.txt`]});
+  w.expect('must',await w.status()==='partial','reviewed find still needs capture');
+  await w.capture(b,find);w.expect('must',await w.status()==='complete','capture resolves it without blocking reviewed support material');
+ }],
+ ['Malformed or invalid selections survive later finish attempts until repaired',async w=>{
+  const a=await w.run('a');await w.select(a,{portal:['Portal']});const b=await w.run('b');
+  for(const [name,bad] of [['due.json','{"portal":'],['due.json',{portal:'Portal',employer:[]}],['due-selection.json',{sources:[{kind:'portal'}]}]]){
+   await w.put(`${w.runDir(a)}/${name}`,bad);
+   const p=await w.progress();w.expect('must',p.status==='partial' && p.blockers.some(s=>s.includes(name) && s.includes('Restore')),'actionable unresolved selection error');
+   let error;try{await w.finish(b);}catch(e){error=e;}
+   w.expect('must',error?.message.includes('Source selections cannot be read'),'finish refuses to hide unknown work');
+   w.expect('must',!await w.exists(`${w.runDir(b)}/finish.json`),'no false finish written');
+   await w.put(`${w.runDir(a)}/${name}`,name==='due.json'?{employer:[],portal:['Portal']}:{sources:[{kind:'portal',source:'Portal'}]});
+  }
+  await w.finish(b);w.expect('must',(await w.owed()).has('portal|Portal'),'repair recovers the original obligation');
+  await w.check(b,'portal','Portal');await w.finish(b);w.expect('must',await w.status()==='complete','successful retry resolves repaired obligation');
+  await w.put(`${w.runDir(a)}/due.json`,'{broken');
+  w.expect('must',await w.status()==='partial','a later valid finish cannot hide damaged earlier selection evidence');
+  await w.put(`${w.runDir(a)}/due.json`,{employer:[],portal:['Portal']});
+  w.expect('must',await w.status()==='complete','restoring evidence removes the repair blocker');
+ }],
+ ['Reviewed portal membership retires removed sources and initializes new ones',async w=>{
+  const a=await w.run('a');await w.select(a,{portal:['Portal']});await w.evidence(a,'portal','Portal','failed');await w.finish(a);
+  const receipt=await w.reset({activePortals:['New Portal']});
+  w.expect('must',!!receipt.previousCoverage.sources.Portal,'removed portal history retained in reset backup');
+  w.expect('must',!(await w.owed()).has('portal|Portal'),'removed source retry retired by reset');
+  const c=await w.json('data/reports/coverage.json');
+  w.expect('must',!c.sources.Portal && c.sources['New Portal'].lastSuccessfulCheckedThrough===null,'current coverage contains only active portals');
+  const b=await w.run('b');await w.select(b,{employer:['Keep','Changed']});
+  for(const name of ['Keep','Changed'])await w.check(b,'employer',name);
+  await w.checkpoint({gmail:true});await w.finish(b);
+  w.expect('must',await w.status()==='partial','new never-selected portal prevents completion');
+  await w.select(b,{portal:['New Portal']});await w.check(b,'portal','New Portal');await w.finish(b);
+  w.expect('must',await w.status()==='complete','removed portal is not a permanent blocker');
+ }],
+ ['Portal membership reset survives interruption and rejects changed retry inputs',async w=>{
+  let failed=false;try{await w.reset({activePortals:[],beforeCoverage:()=>{throw Error('fixture interruption');}});}catch{failed=true;}
+  w.expect('must',failed,'interruption exercised');
+  let rejected=false;try{await w.reset({activePortals:['Different']});}catch{rejected=true;}
+  w.expect('must',rejected,'cannot silently change an unfinished reset list');
+  const receipt=await w.reset();w.expect('must',Object.keys((await w.json('data/reports/coverage.json')).sources).length===0,'resume uses saved empty membership');
+  w.expect('must',(await w.reset({activePortals:[]})).completedAt===receipt.completedAt,'same-scope same-membership retry is idempotent');
+  const a=await w.run('a');for(const name of ['Keep','Changed'])await w.check(a,'employer',name);await w.checkpoint({gmail:true});await w.finish(a);
+  w.expect('must',await w.status()==='complete','no portal obligation after explicit removal of all portals');
+  for(const activePortals of [[' '],['Portal','Portal'],'Portal']){let invalid=false;try{await w.reset({activePortals});}catch{invalid=true;}w.expect('must',invalid,'invalid membership rejected');}
+ }],
+];
+
+reviewFixes.push(['Reverting an interrupted membership change restores the old source set',async w=>{
+ const original=await fs.readFile(path.join(w.root,'profile/candidate_profile.md'),'utf8');
+ await w.put('profile/candidate_profile.md',original+'\nSource change for fixture\n');
+ try{await w.reset({activePortals:[],beforeCoverage:()=>{throw Error('fixture interruption');}});}catch{}
+ await w.put('profile/candidate_profile.md',original);
+ const receipt=await w.reset({recoverCurrentScope:true});
+ w.expect('must',receipt.activePortals===undefined && !!(await w.json('data/reports/coverage.json')).sources.Portal,'abandoned membership cannot remove restored sources');
+}]);
+reviewFixes.push(['CLI reconciles the explicit portal list and validates the persisted receipt',async w=>{
+ await w.put('data/reports/portals.json',['CLI Portal']);
+ const output=execFileSync(process.execPath,[fileURLToPath(new URL('setup-reset.mjs',w.lib.base)),'--root',w.root,'--confirmed-stopped','--active-portals',path.join(w.root,'data/reports/portals.json')],{encoding:'utf8'});
+ const receipt=JSON.parse(output);
+ w.expect('must',receipt.activePortals[0]==='CLI Portal' && !!(await w.json('data/reports/coverage.json')).sources['CLI Portal'],'CLI uses the reviewed file');
+ await w.put('data/reports/setup-scope-reset.json',{...receipt,activePortals:'invalid'});
+ const p=await w.progress();w.expect('must',p.status!=='complete' && p.blockers.some(s=>s.includes('portal list')),'malformed receipt cannot be resumed as an empty source set');
+}]);
+
 export async function runScenarios(lib,ops,list=scenarios){
  const results=[];
  for(const [name,fn] of list){
@@ -324,6 +397,6 @@ export const currentOps={
 };
 
 if(process.argv[1] && path.resolve(process.argv[1])===fileURLToPath(import.meta.url)){
- const {failed,soft}=report(await (async()=>{const lib=await loadLib(pathToFileURL(path.dirname(fileURLToPath(import.meta.url))+'/'));return runScenarios(lib,currentOps,[...scenarios,...compatibility]);})());
+ const {failed,soft}=report(await (async()=>{const lib=await loadLib(pathToFileURL(path.dirname(fileURLToPath(import.meta.url))+'/'));return runScenarios(lib,currentOps,[...scenarios,...compatibility,...reviewFixes]);})());
  if(failed||soft)process.exitCode=1;
 }

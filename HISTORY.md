@@ -4,6 +4,14 @@
 
 --------------------
 
+## 2026-11-28 — Run ledger written by a tested script (Claude)
+
+- Ported from JobTracker (cbae28a, 73497ef, f3478d2, c2d6068). `app/ledger.mjs <run-id> add <files>` runs the capture check and records every find at once (known as duplicate, repeats and link-less namesakes onto the existing line, the rest pending, file listed in run-completion.json `inputs`); `set <decisions>` applies decisions by the printed find, with `sameAs` for duplicates of another line, and writes nothing if any line is refused. Test `app/test-ledger.mjs`; in `npm test` and the release file list.
+- capture-check: `classify` returns structured results (printed output unchanged); a job ID matches only within one Workday tenant, LinkedIn and Indeed IDs count like URLs, and `--open` keeps each identifier with its company and tenant. JobTracker's regressions added.
+- finish-run: `linkFinder.matched` (a found page that was then read), `reads.titleOnly` and `due` counts; the summary copies them instead of counting.
+- Routine (both copies): ledger only through ledger.mjs, every find with a `source`; never print the prompt, SEARCH_WORKFLOW.md or script source.
+- Why: JobTracker's 27 Nov run kept its ledger with eight one-off Python scripts editing lines by number, and its summary and finish.json disagreed on the link finder. Not ported: board-script access and the run-log counts block (no board script or run-log counts here), cost diagnostics (no cost table here). No agent run with these rules yet.
+
 ## 2026-11-28 — Plain-language START_HERE, renamed starter files (Claude)
 
 - Starters renamed in every package: `Application Tracker.cmd/.command`, `Restart tracker.cmd/.command`, `Stop tracker.cmd/.command` (each ZIP holds one system's files, so the "(Windows)/(Mac)" suffix went). scripts/build-release.mjs, scripts/test-release.mjs, app/test-startup.mjs and app/README.md follow.

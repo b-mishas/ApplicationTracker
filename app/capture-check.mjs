@@ -38,7 +38,7 @@ const placeWords = s => new Set(String(s || '').normalize('NFD').replace(/[̀-ͯ
 function addEntry(index, entry, hit) {
   for (const key of strongKeys({...entry, linkType: entry.linkType || 'posting'}).keys) {
     index.strong.set(key + '@' + normCompany(entry.company), hit);
-    index.loose.set(key, [...(index.loose.get(key) || []), {company: companyOf(entry.company), hit}]);
+    index.loose.set(key, [...(index.loose.get(key) || []), {company: companyOf(entry.company), tenant: tenantOf(entry.url), hit}]);
   }
   const where = [entry.locationRaw, entry.city].join(' ');
   const item = {company: companyOf(entry.company), place: squash(where), places: placeWords(where), hit};
@@ -55,16 +55,22 @@ const asEntry = d => ({company: d.company, title: d.title, locationRaw: d.locati
 // its name (sources label employers differently: EMBL / EMBL-EBI, Octapharma / Octapharma Biopharmaceuticals GmbH).
 // Job IDs are scoped to one ATS tenant (Workday JR numbers repeat, Bayer / Bayer CropScience), and one board page can
 // hold several employers, so a job ID under a name variant or a URL under another employer is only a hint (hintMatch).
-const variantUrl = (key, x, company) => key.startsWith('url:') && sameCompany(x.company, company);
+// LinkedIn and Indeed job IDs are global and come from the vacancy's own URL, so they count like a posting URL.
+const urlLike = key => key.startsWith('url:') || /^pid:(linkedin|indeed):/.test(key);
+// The Workday tenant a posting URL belongs to: <tenant>.wdN.myworkdayjobs.com, or /recruiting/<tenant>/ on the shared
+// myworkdaysite.com hosts. Requisition numbers repeat across tenants, even under one employer label.
+const tenantOf = url => { try { const u = new URL(url), h = u.hostname.toLowerCase(); return h.endsWith('.myworkdayjobs.com') ? h.split('.')[0] : h.endsWith('myworkdaysite.com') ? (u.pathname.match(/\/recruiting\/([^/]+)\//i) || [])[1]?.toLowerCase() || null : null; } catch { return null; } };
+// a and b: {company, tenant}. A URL (or URL-like ID) under the same company or a name variant; a job ID under the exact
+// same company, with the Workday tenant agreeing where both posting URLs name one.
+const sameVacancy = (key, a, b) => urlLike(key) ? sameCompany(a.company, b.company) : a.company.norm === b.company.norm && (!a.tenant || !b.tenant || a.tenant === b.tenant);
 const strongMatch = (index, d) => {
-  const company = companyOf(d.company);
-  for (const key of findKeys(d)) {
-    const exact = index.strong.get(key + '@' + company.norm); if (exact) return exact;
-    const loose = (index.loose.get(key) || []).find(x => variantUrl(key, x, company)); if (loose) return loose.hit;
-  }
+  const me = {company: companyOf(d.company), tenant: tenantOf(d.url)};
+  for (const key of findKeys(d)) { const x = (index.loose.get(key) || []).find(x => sameVacancy(key, x, me)); if (x) return x.hit; }
   return null;
 };
-const hintMatch = (index, d) => findKeys(d).flatMap(key => (index.loose.get(key) || []).map(x => key.startsWith('url:') || sameCompany(x.company, companyOf(d.company)) ? x.hit : null)).find(Boolean) || null;
+// What strongMatch leaves out but deserves a look: the same URL under another employer, or a job ID under a variant of
+// the name or another tenant of the same employer.
+const hintMatch = (index, d) => findKeys(d).flatMap(key => (index.loose.get(key) || []).map(x => urlLike(key) || sameCompany(x.company, companyOf(d.company)) ? x.hit : null)).find(Boolean) || null;
 // Same company and title (variants above); locations must overlap (substring or a shared place word) unless either side
 // has none (dropped entries store none).
 const nameMatch = (index, d) => {
@@ -97,23 +103,33 @@ export function findOf(row) {
 const line = d => [d.company, d.title, d.location, d.url].filter(Boolean).join(' | ');
 const inventory = root => matchIndex(optional(path.join(root, 'jobs.json')).jobs || [], j => `${j.id} (${j.status})`);
 
-// `seen`: files already captured (this run's ledger). A find sharing an ID or URL with a seen find, or with an earlier
+// `seen`: rows already captured (this run's ledger). A find sharing an ID or URL with a seen find, or with an earlier
 // find in the same call, is `repeat`: the same vacancy from another source, read once.
-export function check(root, files, seen = []) {
+// classify returns {kind, d, hit, note} per find; a hit on this run carries `ledger` (line number in the seen rows) or
+// `call` (index of the earlier find in this call), which app/ledger.mjs uses to merge sources.
+export function classify(root, rows, seenRows = []) {
   const stored = inventory(root);
   const dropped = matchIndex(optional(path.join(root, 'reports', 'coverage.json')).dropped || [], e => `dropped: ${e.reason}`);
   const run = {strong: new Map(), loose: new Map(), byTitle: new Map()};
-  for (const d of seen.flatMap(rowsOf).map(findOf)) if (d.company && d.title) addEntry(run, asEntry(d), `ledger: ${line(d)}`);
-  return files.flatMap(rowsOf).map(findOf).map(d => {
-    if (!d.company || !d.title) return `invalid | ${JSON.stringify(d)} (needs company and title)`;
-    const hit = strongMatch(stored, d) || strongMatch(dropped, d), again = strongMatch(run, d), similar = nameMatch(stored, d) || nameMatch(dropped, d) || nameMatch(run, d);
-    const hint = hintMatch(stored, d) || hintMatch(dropped, d);
-    const result = hit ? `known | ${d.company} | ${d.title} = ${hit}` : again ? `repeat | ${line(d)} = ${again}` : similar ? `similar | ${line(d)} ≈ ${similar}`
-      : hint ? `similar | ${line(d)} ≈ ${hint} (same URL or job ID, other company label)` : `new | ${line(d)}`;
-    addEntry(run, asEntry(d), `this call: ${line(d)}`);
+  const runHit = (text, where) => ({...where, text, toString: () => text});
+  seenRows.map(findOf).forEach((d, i) => { if (d.company && d.title) addEntry(run, asEntry(d), runHit(`ledger: ${line(d)}`, {ledger: i})); });
+  return rows.map(findOf).map((d, i) => {
+    if (!d.company || !d.title) return {kind: 'invalid', d};
+    const known = strongMatch(stored, d) || strongMatch(dropped, d), repeat = !known && strongMatch(run, d);
+    const similar = known || repeat ? null : nameMatch(stored, d) || nameMatch(dropped, d) || nameMatch(run, d);
+    const hint = known || repeat || similar ? null : hintMatch(stored, d) || hintMatch(dropped, d);
+    const result = known ? {kind: 'known', d, hit: known} : repeat ? {kind: 'repeat', d, hit: repeat}
+      : similar ? {kind: 'similar', d, hit: similar} : hint ? {kind: 'similar', d, hit: hint, note: ' (same URL or job ID, other company label or tenant)'}
+      : {kind: 'new', d};
+    addEntry(run, asEntry(d), runHit(`this call: ${line(d)}`, {call: i}));
     return result;
   });
 }
+export const describe = ({kind, d, hit, note = ''}) => kind === 'invalid' ? `invalid | ${JSON.stringify(d)} (needs company and title)`
+  : kind === 'known' ? `known | ${d.company} | ${d.title} = ${hit}` : kind === 'repeat' ? `repeat | ${line(d)} = ${hit}`
+  : kind === 'similar' ? `similar | ${line(d)} ≈ ${hit}${note}` : `new | ${line(d)}`;
+export const check = (root, files, seen = []) => classify(root, files.flatMap(rowsOf), seen.flatMap(rowsOf)).map(describe);
+export const findLine = line;
 
 // Same hash as run-state's profileRevision, so decisions in its old run folders stay comparable.
 export const profileHash = root => { const file = path.join(root, '..', 'profile', 'candidate_profile.md'); return fs.existsSync(file) ? createHash('sha256').update(fs.readFileSync(file)).digest('hex') : null; };
@@ -135,10 +151,10 @@ const allLedgers = root => {
 // neither; otherwise it is its own entry, so it can never close an identified find (both stay listed until decided).
 export const strongIds = d => findKeys(d).map(key => key + '@' + normCompany(d.company));
 const nameId = d => nameKey(d.company, d.title) + '|' + squash(d.location === 'Unknown' ? '' : d.location);
-// IDs and URLs group like the capture check: same company, or an identical posting URL under a variant of the name.
+// IDs and URLs group like the capture check (sameVacancy).
 function slotFor(newest, byKey, byName, d) {
-  const company = companyOf(d.company), keyless = (byName.get(nameId(d)) || []).filter(s => newest[s].keyless);
-  const same = (key, s) => { const other = companyOf(newest[s].d.company); return other.norm === company.norm || variantUrl(key, {company: other}, company); };
+  const me = {company: companyOf(d.company), tenant: tenantOf(d.url)}, keyless = (byName.get(nameId(d)) || []).filter(s => newest[s].keyless);
+  const same = (key, s) => sameVacancy(key, {company: companyOf(newest[s].d.company), tenant: tenantOf(newest[s].d.url)}, me);
   const strong = findKeys(d).flatMap(key => (byKey.get(key) || []).filter(s => same(key, s)))[0];
   if (strong !== undefined) return strong;
   return keyless.length === 1 ? keyless[0] : newest.length;
@@ -159,21 +175,22 @@ export function open(root, ledgers = allLedgers(root)) {
       // A duplicate line for a vacancy already in the same ledger is a repeat occurrence, not a decision: it keeps the
       // earlier entry's state (and fills in an ID or URL it lacked). A later run's duplicate decision still closes it.
       const repeat = before && before.run === run && String(row?.state ?? '').trim().toLowerCase() === 'duplicate';
-      // All IDs and URLs the vacancy has had, so jobs.json is matched by any of them, not only the newest URL.
-      const ids = new Set([...(before?.ids || []), ...keys]);
-      newest[slot] = repeat ? {...before, d: {...found, ...before.d}, ids, keyless: before.keyless && !keys.length}
-        : {row, d, run, ids, profile: row.assessment?.profileRevision || row.profileRevision || profile, keyless: !keys.length && (before?.keyless ?? true)};
+      // Every identifier the vacancy has had, with the company label and Workday tenant it came with, so jobs.json is
+      // matched by any of them, not only the newest URL.
+      const aliases = [...(before?.aliases || []), ...findKeys(found).map(key => ({key, company: companyOf(found.company), tenant: tenantOf(found.url)}))];
+      newest[slot] = repeat ? {...before, d: {...found, ...before.d}, aliases, keyless: before.keyless && !keys.length}
+        : {row, d, run, aliases, profile: row.assessment?.profileRevision || row.profileRevision || profile, keyless: !keys.length && (before?.keyless ?? true)};
       for (const key of findKeys(found)) { const slots = byKey.get(key) || []; if (!slots.includes(slot)) byKey.set(key, [...slots, slot]); }
       const named = byName.get(nameId(found)) || []; if (!named.includes(slot)) byName.set(nameId(found), [...named, slot]);
     }
   }
-  for (const {row, d, run, ids, profile} of newest) {
+  for (const {row, d, run, aliases, profile} of newest) {
     const state = String(row?.state ?? '').trim().toLowerCase();
     const stale = current && profile !== current;
     let label = null;
     if (!state) label = 'no state';
     else if (state === 'pending') label = 'pending';
-    else if (state === 'assessed') label = strongMatch(stored, d) || [...ids].some(key => stored.strong.has(key)) ? null : stale ? 'reassess (assessed under another profile)' : 'assessed, not imported';
+    else if (state === 'assessed') label = strongMatch(stored, d) || aliases.some(a => (stored.loose.get(a.key) || []).some(x => sameVacancy(a.key, x, a))) ? null : stale ? 'reassess (assessed under another profile)' : 'assessed, not imported';
     else if (state === 'excluded') label = stale ? 'reassess (excluded under another profile)' : null;
     else if (state !== 'duplicate') label = `unknown state ${JSON.stringify(row.state)}`;
     if (label) lines.push(`open | ${label} | ${run} | ${line(d)}`);

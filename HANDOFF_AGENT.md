@@ -1,45 +1,37 @@
 # Agent handoff
 
-Updated 2026-11-28T07:49:23Z — Claude.
+Updated 2026-11-28T10:02Z — Claude.
 
 ## Scope and checkout
 
-The user asked for M7 recovery simplification (ROADMAP_SETUP.md), followed by fixes for Codex's review; no commit, push or distribution rebuild. Main is at 4931d22, tracking origin/main; remote and CI are unverified. Codex's concurrent wrapper port is uncommitted in the same checkout (see HANDOFF_WRAPPER.md), and both sets of changes are intact. The untracked design/ folder was left alone. No personal data, task or live run was touched.
+Main is at 7bb16e6, tracking origin/main; remote and CI are unverified. M7 recovery simplification was committed in b856b44. Two sets of agent changes are uncommitted in this checkout:
 
-## Implemented (uncommitted)
+1. **Review follow-up to M7 (another session, about 09:23).** This changes app/finish-run.mjs (`sourceSelections` validation before any bookkeeping writes), setup-progress/reset/state, test-recovery-outcomes and one routine line on malformed source selections, plus CUSTOMIZE, SETUP_PROMPT, SETUP_WORKFLOW, INTERFACE and SEARCH_WORKFLOW. Its own notes are in ORCHESTRATION_HISTORY "Review fixes to the simplified recovery".
+2. **Ledger port from JobTracker (this session; JobTracker cbae28a, 73497ef, f3478d2, c2d6068):**
+   - New `app/ledger.mjs` and `app/test-ledger.mjs`, added to `npm test` and to the release file list in scripts/build-release.mjs.
+   - app/capture-check.mjs: `classify`/`describe`/`findLine` exports, Workday-tenant job-ID matching, LinkedIn and Indeed IDs treated like URLs, `--open` aliases with company and tenant. Tests are in test-capture-check.mjs.
+   - app/finish-run.mjs: `linkFinder.matched`, `reads.titleOnly` and `due` counts. Tests are in test-finish-run.mjs.
+   - Routine (both copies): ledger only through ledger.mjs, a `source` on every find, `set` decisions with `sameAs`, summary counts from finish.json, and no printing of the prompt or script source.
+   - Docs: SEARCH_WORKFLOW, INTERFACE, ROADMAP step 5, the orchestration roadmap next action, PLAN item 1 and both histories.
 
-- app/finish-run.mjs `previousRetry`:
-  - runs are ordered by manifest startedAt (folder names only as a fallback; at equal times an unfinished folder counts as later);
-  - the carry is the newest valid finish.json retry list plus due sources of later unfinished folders;
-  - a source counts only when checked in the latest run that selected it or later;
-  - a completed setup reset drops only the carried sources it replayed.
-  finishRun keeps unchecked inherited employer/portal items.
-- app/setup-progress.mjs derives progress from the latest run (validated, unambiguous), the carried retry list, workbook/coverage/Gmail/portal checkpoints, coverage unfinished work, open finds and takeovers.
-  - Takeover checks finds in JSON and JSON-lines result files.
-  - Other non-empty files need the taker's `reviewed` list.
-  - Legacy empty receipts must still be empty.
-- setup-state.mjs: the source-work, select-sources and classify-orphan commands are removed.
-- Routine and pristine copies: no source-work or select-sources step and no millisecond selection rule. `takenOverBy` marks taken-over runs; carried items persist until checked.
-- Tests: app/test-recovery-outcomes.mjs has 24 scenarios (21 shared, 3 compatibility).
-- scripts/compare-recovery-baseline.mjs reproduces the reference comparison from Git.
-- Docs aligned: SETUP_PROMPT, CUSTOMIZE, SETUP_WORKFLOW, SEARCH_WORKFLOW, INTERFACE, orchestration roadmap invariants, ROADMAP_SETUP, PLAN and both histories.
+Both sets touch finish-run.mjs, the routine, SEARCH_WORKFLOW and INTERFACE, so they cannot be committed apart by whole file. The untracked design/ folder was left alone.
 
 ## Verification
 
-- Current design: 24/24 scenarios pass. The 9 regressions for Codex's review fail on the pre-fix version.
-- Reference 4931d22: 3 MUST and 5 SHOULD failures across the 21 shared scenarios.
-- Full `npm test`: exit 0.
-- Everything is fixture-only.
+- Full `npm test`: exit 0. The template drift test passes.
+- JobTracker's regressions pass here: tenants, LinkedIn alias, assessed under another tenant, the ledger add/set scenarios and link finder matched.
+- Fixture-only. No agent run of this routine has used ledger.mjs yet.
 
-## Limits and next action
+## Not ported
 
-Limits:
-- Portals absent from coverage.json are not detected.
-- A check within a run is assumed to satisfy that run's own selections.
+- Board-script access and JobTracker's `runLog` counts block. This project has no board script and no counts in run-log.json.
+- The cost table columns, because there is no run-costs.md here.
 
-Next actions:
-- Codex re-review closes M7.2/M7.3.
-- Then the M7.4 attended rehearsal. The proposal is Sonnet 5.5, a USD 5 cap and a fictional isolated installation; it is not yet approved.
-- Commit the M7 work separately from the wrapper port.
+## Next action
+
+- Commit (user decision): one commit for both sets, or `git add -p` per hunk.
+- Codex review of the ledger port.
+- One scheduled run that writes its ledger only through ledger.mjs closes ROADMAP step 5. The open PLAN items 2 and 3 are still listed there.
+- Rebuild dist before any release (PLAN, Before shipping 2).
 
 No active operations.
