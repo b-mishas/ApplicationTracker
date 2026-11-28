@@ -33,6 +33,8 @@ Codex's other two fixes were reviewed and kept unchanged: reviewed files cannot 
 - Fixture-only.
 - Not checked: whether alert services ever appear in coverage.sources, which `--active-portals` would drop from current coverage.
 
+Uncommitted since then: the setup roadmap uses the orchestration roadmap's ✅/⬜ style. Its contents show each open milestone's remaining tasks, and its milestone checklists use ✅/⬜ instead of [x]/[ ]. Headings and wording are unchanged.
+
 ## Next action
 
 - Agree the model and spend cap, then run M7.4: an attended rehearsal of a fresh-chat interview resume and a stopped search with saved pending work. The proposal is Sonnet 5.5 and USD 5.

@@ -6,12 +6,30 @@ Status: recovery simplified and fixture-verified, 2026-11-28. Contracts, state/r
 
 1. [Implementation milestones](#1-implementation-milestones)
    - ✅ [M1 — Specify state and readiness contracts](#-m1--specify-state-and-readiness-contracts)
-   - [M2 — Add durable state and conservative resume](#m2--add-durable-state-and-conservative-resume)
-   - [M3 — Rework the interview and calibration](#m3--rework-the-interview-and-calibration)
-   - [M4 — Move feasibility early and make installation repeatable](#m4--move-feasibility-early-and-make-installation-repeatable)
-   - [M5 — Preserve discovery handover and verify readiness](#m5--preserve-discovery-handover-and-verify-readiness)
-   - [M6 — Integrate and rehearse](#m6--integrate-and-rehearse)
-   - [M7 — Evaluate recovery simplification before broader acceptance](#m7--evaluate-recovery-simplification-before-broader-acceptance)
+   - ⬜ [M2 — Add durable state and conservative resume](#m2--add-durable-state-and-conservative-resume)
+     - ✅ Implementation (8 items)
+     - ⬜ Fresh-chat resume after each save point
+     - ⬜ Task discovery on each platform, no duplicate task
+   - ⬜ [M3 — Rework the interview and calibration](#m3--rework-the-interview-and-calibration)
+     - ✅ Implementation (7 items)
+     - ⬜ Fictional-candidate interview: no invented facts, fit 2/3 resolved
+     - ⬜ Geography change revisited without asking again
+   - ⬜ [M4 — Move feasibility early and make installation repeatable](#m4--move-feasibility-early-and-make-installation-repeatable)
+     - ✅ Implementation (6 items)
+     - ⬜ Missing capabilities caught before a long interview
+     - ⬜ Accepted LinkedIn fallback
+     - ⬜ Installation on each platform, no second task
+   - ⬜ [M5 — Preserve discovery handover and verify readiness](#m5--preserve-discovery-handover-and-verify-readiness)
+     - ✅ Implementation (6 items)
+     - ⬜ First routine takes over setup's pending and assessed work
+   - ⬜ [M6 — Integrate and rehearse](#m6--integrate-and-rehearse)
+     - ✅ Prompts, docs, diagnostics and focused tests (4 items)
+     - ⬜ Fictional setup/resume rehearsals and scheduled runs on Claude and Codex
+     - ⬜ Unaided nontechnical-recipient trial
+   - ⬜ [M7 — Evaluate recovery simplification before broader acceptance](#m7--evaluate-recovery-simplification-before-broader-acceptance)
+     - ✅ M7.1–M7.3 Baseline, replacement and design choice
+     - ⬜ M7.4 Attended recovery rehearsal
+     - ⬜ M7.5 Integration complete (after M7.4)
 2. [Objective and boundaries](#2-objective-and-boundaries)
 3. [Original baseline and problems addressed](#3-original-baseline-and-problems-addressed)
 4. [State and ownership](#4-state-and-ownership)
@@ -20,7 +38,7 @@ Status: recovery simplified and fixture-verified, 2026-11-28. Contracts, state/r
 7. [Verification scenarios](#7-verification-scenarios)
 8. [Next action](#8-next-action)
 
-**Progress key:** a checked implementation item means the helper or instruction change is present; record whether its evidence is a fixture test, instruction review or live verification. An unchecked item still needs implementation or acceptance evidence. ✅ marks a milestone whose implementation and acceptance tasks have all passed. Keep remaining acceptance work as explicit unchecked tasks, not only prose. M1 is complete. M2–M5 have implementation in place; their acceptance depends on the attended rehearsals in M6. The unmarked design/reference sections are not unfinished implementation milestones.
+**Progress key:** a ✅ implementation item means the helper or instruction change is present; record whether its evidence is a fixture test, instruction review or live verification. A ⬜ item still needs implementation or acceptance evidence. ✅ marks a milestone whose implementation and acceptance tasks have all passed, ⬜ one with work left; the contents show each open milestone's remaining tasks. Keep remaining acceptance work as explicit ⬜ tasks, not only prose. M1 is complete. M2–M5 have implementation in place; their acceptance depends on the attended rehearsals in M6. The unmarked design/reference sections are not unfinished implementation milestones.
 
 ## 1. Implementation milestones
 
@@ -28,79 +46,79 @@ Unchecked items remain open acceptance work even where helpers or instructions h
 
 ### ✅ M1 — Specify state and readiness contracts
 
-- [x] Map each current setup step to required inputs, artifacts, approvals, failure handling and prerequisites.
-- [x] Finalize the minimal schema, allowed states, stale-approval handling and diagnostic boundary.
-- [x] Define required versus optional source capabilities. Gmail remains required for the current Gmail-based routine; direct LinkedIn access can be an explicitly accepted limitation with employer-page fallback. A Gmail-free mode requires a separate routine design decision.
-- [x] Define the three outcomes in section 6 and document legacy installations without state.
+- ✅ Map each current setup step to required inputs, artifacts, approvals, failure handling and prerequisites.
+- ✅ Finalize the minimal schema, allowed states, stale-approval handling and diagnostic boundary.
+- ✅ Define required versus optional source capabilities. Gmail remains required for the current Gmail-based routine; direct LinkedIn access can be an explicitly accepted limitation with employer-page fallback. A Gmail-free mode requires a separate routine design decision.
+- ✅ Define the three outcomes in section 6 and document legacy installations without state.
 
 Acceptance: walkthroughs of fresh setup, partial setup and reconfiguration reach an unambiguous next action; contradictory states cannot count as ready. Schema validation proves structure only, never user approval or factual truth.
 
 ### M2 — Add durable state and conservative resume
 
-- [x] Implement state persistence and validation with existing Node facilities. Prefer a small validator/persistence helper only where it prevents concrete errors; no framework or per-tool bookkeeping.
-- [x] Detect missing, malformed and unknown-version state; reconcile actual artifacts before trusting status flags.
-- [x] Implement targeted invalidation and preserve approved unaffected topics.
-- [x] Preserve pending source work across resumes and selective resets: finish-run `--retry-for` carries the newest retry list plus unchecked due sources of later unfinished runs, and resets clear only affected checkpoints (M7 retired the selection journal and scope-transition history).
-- [x] Order source outcomes by system-clock `at` timestamps (M7 retired the selection-precision rule with the journal).
-- [x] Preserve orphan evidence: the routine takes interrupted folders over (`takenOverBy`) and progress requires their saved finds in a run ledger (M7 replaced the attended fingerprint/handover classifier).
-- [x] Discover an existing scheduled task before creation. If creation succeeded but recording its ID failed, reconcile by installed prompt/folder and task details; ambiguous matches require clarification, not another task. (Instructions only; platform task discovery is unrehearsed.)
-- [x] Preserve existing employer rows and configuration. Use wholesale replacement only for an explicitly reviewed replacement; it is not a resume default.
+- ✅ Implement state persistence and validation with existing Node facilities. Prefer a small validator/persistence helper only where it prevents concrete errors; no framework or per-tool bookkeeping.
+- ✅ Detect missing, malformed and unknown-version state; reconcile actual artifacts before trusting status flags.
+- ✅ Implement targeted invalidation and preserve approved unaffected topics.
+- ✅ Preserve pending source work across resumes and selective resets: finish-run `--retry-for` carries the newest retry list plus unchecked due sources of later unfinished runs, and resets clear only affected checkpoints (M7 retired the selection journal and scope-transition history).
+- ✅ Order source outcomes by system-clock `at` timestamps (M7 retired the selection-precision rule with the journal).
+- ✅ Preserve orphan evidence: the routine takes interrupted folders over (`takenOverBy`) and progress requires their saved finds in a run ledger (M7 replaced the attended fingerprint/handover classifier).
+- ✅ Discover an existing scheduled task before creation. If creation succeeded but recording its ID failed, reconcile by installed prompt/folder and task details; ambiguous matches require clarification, not another task. (Instructions only; platform task discovery is unrehearsed.)
+- ✅ Preserve existing employer rows and configuration. Use wholesale replacement only for an explicitly reviewed replacement; it is not a resume default.
 
 Acceptance tasks (run as part of the M6 attended rehearsals):
 
-- [ ] Verify fresh-session recovery after each save boundary retains saved answers and approved content, including artifact/state mismatches and stale approvals.
-- [ ] Verify task discovery and recovery on each supported platform, including interruption after task creation; no duplicate task is created.
+- ⬜ Verify fresh-session recovery after each save boundary retains saved answers and approved content, including artifact/state mismatches and stale approvals.
+- ⬜ Verify task discovery and recovery on each supported platform, including interruption after task creation; no duplicate task is created.
 
 ### M3 — Rework the interview and calibration
 
-- [x] Extract CV-supported facts first; ask only missing or ambiguous questions, at most six per message and fewer when complex.
-- [x] Distinguish confirmed experience, interests, uncertainty, hard constraints and preferences. Scope every always/never rule.
-- [x] Resolve conflicts such as keeping below-level roles versus always dropping junior roles, and incomplete source rotations.
-- [x] Collect strong, borderline and unsuitable calibration examples, including the 2/3 boundary. Record the assistant rating before revealing the user's verdict when feasible; label comparisons with already-seen verdicts honestly.
-- [x] Resolve attention-threshold disagreements explicitly. Do not optimize for numerical agreement alone or force endless rule changes for individual exceptions.
-- [x] Save agreed examples and explain remaining disagreement; require a reason that generalizes before changing a profile rule.
-- [x] Add final assembled-profile approval after source and calibration decisions, plus a placeholder/contradiction review.
+- ✅ Extract CV-supported facts first; ask only missing or ambiguous questions, at most six per message and fewer when complex.
+- ✅ Distinguish confirmed experience, interests, uncertainty, hard constraints and preferences. Scope every always/never rule.
+- ✅ Resolve conflicts such as keeping below-level roles versus always dropping junior roles, and incomplete source rotations.
+- ✅ Collect strong, borderline and unsuitable calibration examples, including the 2/3 boundary. Record the assistant rating before revealing the user's verdict when feasible; label comparisons with already-seen verdicts honestly.
+- ✅ Resolve attention-threshold disagreements explicitly. Do not optimize for numerical agreement alone or force endless rule changes for individual exceptions.
+- ✅ Save agreed examples and explain remaining disagreement; require a reason that generalizes before changing a profile rule.
+- ✅ Add final assembled-profile approval after source and calibration decisions, plus a placeholder/contradiction review.
 
 Acceptance tasks (run as part of the M6 attended rehearsals):
 
-- [ ] Verify an attended fictional-candidate interview preserves supported facts without invented qualifications and explicitly resolves fit 2/3 disagreements, including one-point differences.
-- [ ] Verify a geography change revisits dependent decisions without asking again for the CV or unaffected approved answers.
+- ⬜ Verify an attended fictional-candidate interview preserves supported facts without invented qualifications and explicitly resolves fit 2/3 disagreements, including one-point differences.
+- ⬜ Verify a geography change revisits dependent decisions without asking again for the CV or unaffected approved answers.
 
 ### M4 — Move feasibility early and make installation repeatable
 
-- [x] Check ROOT, runtime, self-check, workbook access and available scheduling/source tools early. Record what was actually tested and in which environment.
-- [x] Distinguish validation-only success, installation health and successful scheduled import.
-- [x] Ask for timezone and other settings before checks depending on them. Explain first-run workload without claiming a fixed setup duration or unverified cost superiority of models.
-- [x] Verify current platform capabilities through owning documentation/tools when implementing; distinguish unavailable actions from user-required manual steps.
-- [x] Fill Part A, reject unresolved placeholders, compare Part B exactly and compare installed raw text with the saved file. If installed text cannot be read back, report verification pending.
-- [x] Reuse/update the identified task; ensure it targets the actual installation. Confirm schedule and permissions without unnecessarily repeating existing approvals. (Instructions only; unrehearsed on either platform.)
+- ✅ Check ROOT, runtime, self-check, workbook access and available scheduling/source tools early. Record what was actually tested and in which environment.
+- ✅ Distinguish validation-only success, installation health and successful scheduled import.
+- ✅ Ask for timezone and other settings before checks depending on them. Explain first-run workload without claiming a fixed setup duration or unverified cost superiority of models.
+- ✅ Verify current platform capabilities through owning documentation/tools when implementing; distinguish unavailable actions from user-required manual steps.
+- ✅ Fill Part A, reject unresolved placeholders, compare Part B exactly and compare installed raw text with the saved file. If installed text cannot be read back, report verification pending.
+- ✅ Reuse/update the identified task; ensure it targets the actual installation. Confirm schedule and permissions without unnecessarily repeating existing approvals. (Instructions only; unrehearsed on either platform.)
 
 Acceptance tasks (run as part of the M6 attended/platform rehearsals):
 
-- [ ] Verify essential-capability failures are exposed before a long interview, and distinguish unavailable platform actions from manual steps.
-- [ ] Verify explicitly accepted LinkedIn fallback permits readiness without claiming direct LinkedIn access or complete coverage.
-- [ ] Verify installation/reinstallation on each supported platform targets the actual ROOT, preserves the approved prompt and schedule, and creates no second task for unchanged configuration.
+- ⬜ Verify essential-capability failures are exposed before a long interview, and distinguish unavailable platform actions from manual steps.
+- ⬜ Verify explicitly accepted LinkedIn fallback permits readiness without claiming direct LinkedIn access or complete coverage.
+- ⬜ Verify installation/reinstallation on each supported platform targets the actual ROOT, preserves the approved prompt and schedule, and creates no second task for unchanged configuration.
 
 ### M5 — Preserve discovery handover and verify readiness
 
-- [x] Retain the existing capture-before-selection rule for discoveries during setup. Link the run in setup state; do not copy its vacancies into that state.
-- [x] Keep decisions provisional until applicable profile approval; preserve profile-hash behavior when calibration changes it.
-- [x] Distinguish historical calibration material from current actionable vacancies, preserving evidence without inadvertently treating a past application as a new discovery.
-- [x] Align setup's run records with current routine requirements, including reading evidence needed to reuse assessments, and mark them `setupDiscovery` so the routine takes them over instead of continuing them.
-- [ ] Test the first routine's takeover of pending and assessed setup work in an attended rehearsal.
-- [x] Check finish.json/retry, capture-check --open, ledger, source evidence, inventory and importer reports together. Require honest unresolved-work reporting.
-- [x] Separate transient source failure from installation failure; do not claim complete coverage for an accepted limitation or pending backlog.
+- ✅ Retain the existing capture-before-selection rule for discoveries during setup. Link the run in setup state; do not copy its vacancies into that state.
+- ✅ Keep decisions provisional until applicable profile approval; preserve profile-hash behavior when calibration changes it.
+- ✅ Distinguish historical calibration material from current actionable vacancies, preserving evidence without inadvertently treating a past application as a new discovery.
+- ✅ Align setup's run records with current routine requirements, including reading evidence needed to reuse assessments, and mark them `setupDiscovery` so the routine takes them over instead of continuing them.
+- ⬜ Test the first routine's takeover of pending and assessed setup work in an attended rehearsal.
+- ✅ Check finish.json/retry, capture-check --open, ledger, source evidence, inventory and importer reports together. Require honest unresolved-work reporting.
+- ✅ Separate transient source failure from installation failure; do not claim complete coverage for an accepted limitation or pending backlog.
 
 Acceptance: no setup discovery is silently lost; saved assessments are reused when valid; changed-profile decisions are reviewed; an empty successful import verifies empty-batch processing only; scheduled storage evidence and isolated positive-record acceptance remain separate; an incomplete search stays explicitly incomplete.
 
 ### M6 — Integrate and rehearse
 
-- [x] Update SETUP_PROMPT.md, CUSTOMIZE.md, affected profile/guides and pristine counterparts together. Keep the roadmap out of installed prompts.
-- [x] Update interface/workflow documentation for any actual new paths/helpers; adjust release inclusion/exclusion rules if needed. Do not rebuild ZIPs without an explicit packaging request.
-- [x] Preserve setup-log compatibility and verify diagnostics exclude setup-state contents.
-- [x] Run focused structural/recovery tests, template drift checks and document/link checks. Avoid testing prompt strings as a substitute for behavior.
-- [ ] Conduct isolated fictional-user setup/resume rehearsals with retained evidence; agree model choice and spend cap before paid runs. Verify scheduled behavior on both supported assistant environments before claiming both supported paths work.
-- [ ] Run an unaided nontechnical-recipient trial and record friction, repeated questions and unfinished steps.
+- ✅ Update SETUP_PROMPT.md, CUSTOMIZE.md, affected profile/guides and pristine counterparts together. Keep the roadmap out of installed prompts.
+- ✅ Update interface/workflow documentation for any actual new paths/helpers; adjust release inclusion/exclusion rules if needed. Do not rebuild ZIPs without an explicit packaging request.
+- ✅ Preserve setup-log compatibility and verify diagnostics exclude setup-state contents.
+- ✅ Run focused structural/recovery tests, template drift checks and document/link checks. Avoid testing prompt strings as a substitute for behavior.
+- ⬜ Conduct isolated fictional-user setup/resume rehearsals with retained evidence; agree model choice and spend cap before paid runs. Verify scheduled behavior on both supported assistant environments before claiming both supported paths work.
+- ⬜ Run an unaided nontechnical-recipient trial and record friction, repeated questions and unfinished steps.
 
 Acceptance: scenario matrix below passes or has explicit unresolved limitations; no full acceptance claim from fixture tests alone. No runtime personal data in tracked files or release inputs.
 
@@ -110,11 +128,11 @@ Acceptance: scenario matrix below passes or has explicit unresolved limitations;
 
 Implementation choices, scenarios and evidence requirements live in [PLAN.md](../../PLAN.md#m7-implementation-plan--recovery-simplification). Results belong in history; existing runtime contracts remain in force until a replacement is verified.
 
-- [x] **M7.1 — Baseline ready:** common outcome criteria and current-design results recorded before prototyping. Shared scenarios in app/test-recovery-outcomes.mjs, reproducible against reference 4931d22 with `node scripts/compare-recovery-baseline.mjs`: first 14 scenarios gave 2 MUST and 3 SHOULD failures; the 21 shared scenarios after review give 3 MUST failures (false completion with a missing Gmail checkpoint and with never-selected employers; a finished legacy run's failed portal lost) and 5 SHOULD failures.
-- [x] **M7.2 — Replacement correct:** the same correctness and compatibility scenarios pass before selecting the replacement. Reopened 2026-11-28: Codex reproduced erased carried work, an older success satisfying a newer selection, suffix-based run order, hidden content after takeover and an empty finish.json passing. Fixed; the 9 regressions fail on the pre-fix version. Codex's re-review added fail-closed selection checks and `--active-portals` membership reconciliation (f072e01). Claude's check narrowed selection validation to folders the retry carry still reads and accepted a missing due.json kind as none, so an old damaged file cannot block every future finish. 30/30 scenarios (21 shared, 3 compatibility, 6 review fixes) pass.
-- [x] **M7.3 — Design selected:** correctness and burden comparison supports a documented choice. Simpler design retained after the review fixes. Against reference 4931d22, `node scripts/compare-recovery-baseline.mjs` shows 3 MUST and 5 SHOULD failures on the 21 shared scenarios; the current design shows none. Comparison in HISTORY.md and ORCHESTRATION_HISTORY.md.
-- [ ] **M7.4 — Attended recovery verified:** one rehearsal with an agreed model/spend cap passes. Not run; needs the model and spend cap agreed first.
-- [ ] **M7.5 — Integration complete:** chosen implementation, tests, instructions and compatibility guidance agree; evidence and remaining acceptance work are recorded. Integrated ahead of M7.4 at the user's instruction (2026-11-28), with the reference recoverable at 4931d22; closes after M7.4 passes.
+- ✅ **M7.1 — Baseline ready:** common outcome criteria and current-design results recorded before prototyping. Shared scenarios in app/test-recovery-outcomes.mjs, reproducible against reference 4931d22 with `node scripts/compare-recovery-baseline.mjs`: first 14 scenarios gave 2 MUST and 3 SHOULD failures; the 21 shared scenarios after review give 3 MUST failures (false completion with a missing Gmail checkpoint and with never-selected employers; a finished legacy run's failed portal lost) and 5 SHOULD failures.
+- ✅ **M7.2 — Replacement correct:** the same correctness and compatibility scenarios pass before selecting the replacement. Reopened 2026-11-28: Codex reproduced erased carried work, an older success satisfying a newer selection, suffix-based run order, hidden content after takeover and an empty finish.json passing. Fixed; the 9 regressions fail on the pre-fix version. Codex's re-review added fail-closed selection checks and `--active-portals` membership reconciliation (f072e01). Claude's check narrowed selection validation to folders the retry carry still reads and accepted a missing due.json kind as none, so an old damaged file cannot block every future finish. 30/30 scenarios (21 shared, 3 compatibility, 6 review fixes) pass.
+- ✅ **M7.3 — Design selected:** correctness and burden comparison supports a documented choice. Simpler design retained after the review fixes. Against reference 4931d22, `node scripts/compare-recovery-baseline.mjs` shows 3 MUST and 5 SHOULD failures on the 21 shared scenarios; the current design shows none. Comparison in HISTORY.md and ORCHESTRATION_HISTORY.md.
+- ⬜ **M7.4 — Attended recovery verified:** one rehearsal with an agreed model/spend cap passes. Not run; needs the model and spend cap agreed first.
+- ⬜ **M7.5 — Integration complete:** chosen implementation, tests, instructions and compatibility guidance agree; evidence and remaining acceptance work are recorded. Integrated ahead of M7.4 at the user's instruction (2026-11-28), with the reference recoverable at 4931d22; closes after M7.4 passes.
 
 **Acceptance:** all five checkpoints pass with evidence. Failed gates block dependent work, not unrelated progress; passed gates do not require repeated permission. M7 precedes the remaining broad M6 platform/recipient rehearsals and does not replace them.
 
