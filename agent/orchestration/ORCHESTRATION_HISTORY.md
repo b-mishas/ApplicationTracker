@@ -1,5 +1,16 @@
 # Orchestration implementation history
 
+Decisions, verification and limitations behind the [orchestration roadmap](ORCHESTRATION_ROADMAP.md); remaining work is in [PLAN.md](../../PLAN.md). Newest first.
+
+## 2026-11-28 — Roadmap shortened; guidance moved here (Claude)
+
+The roadmap was cut to state, invariants and a milestone checklist. Text removed from it that still applies:
+- Rehearsal fixtures: use isolated rehearsal inventories and fictional profiles, never real application records. Include stale profiles, run-only exclusions, changed pagination, a 31-day-old unresolved vacancy with its referenced payload, and user-owned fields in relevant tests. Measure token savings before claiming them.
+- Real-run observation: note what `--open` lists at start and finish, whether Not done agrees, and the cost against earlier runs. Revisit parts of the retired full helper (92e1d73) only for failures it would have prevented, for example a listing gone before a resume, leaving saved extracts as the only copy.
+- Cost comparisons: real runs are Claude desktop scheduled tasks or Codex automations, not the CLI. Rehearsal costs compare arms, but absolute costs and cache pricing differ in real runs.
+- Setup recovery: simplified under ROADMAP_SETUP.md M7 (checkpoints, retry chain and takeover instead of scope reconstruction, selection journals and orphan verification). The attended rehearsal M7.4 is tracked there; it does not replace the ordinary-run observations here.
+- Where details live: ledger fields and the capture and evidence procedures are in ROUTINE_PROMPT.md, and script behaviour is in each script's header and tests. Verify validation against the scripts and the batch schema; this history explains decisions, not field contracts.
+
 ## 2026-11-28 — Ledger script from JobTracker's real runs (Claude)
 
 Evidence: JobTracker's two scheduled runs with the capture check (23 and 27 Nov). `--open` agreed with Not done both times and no dropped find was lost, but on 27 Nov the lead kept the ledger with one-off scripts editing lines by number; replaying that run's alert files through JobTracker's ledger script gave 319 lines instead of 478 (the rest were link-less namesakes and repeats it had merged by hand). Ported `app/ledger.mjs` (add/set), `classify` and tenant-aware identity in capture-check, and the finish-run counts the summary copies. This replaces milestone 13's "agent keeps its own ledger" with "agent writes the ledger only through a tested script"; capture-check itself still writes nothing. Limitations: fixture-tested only; no run of this routine with it.
@@ -23,7 +34,7 @@ Known limits: a source absent from coverage.json is not detected. A finished run
 
 ## 2026-11-28 — Recovery simplification evaluation planned
 
-ROADMAP_SETUP.md M7 now precedes broader setup acceptance, with five high-level evidence gates and implementation/scenario detail in PLAN.md; PLAN.md and the orchestration roadmap link that sequence. Keep core setup safeguards and freeze recovery expansion. Prefer reusing checkpoints/unfinished work and simpler attended orphan takeover, subject to common outcome tests against the current implementation. Dates cover ordinary overdue sources but not every forced retry or resumed-run ordering case; interrupted runs may lack finish.json entirely. The comparison must cover those gaps, selective resets, evidence/checkpoint write boundaries and orphan payloads not yet captured. Choose on correctness before prompt/code burden and expert-only interventions, then perform one agreed-cap attended rehearsal and retire superseded code/instructions only after verification. This is a design/sequence decision, not an implemented replacement or evidence of lower cost. No runtime contracts, personal state or schedules changed.
+ROADMAP_SETUP.md M7 now precedes broader setup acceptance, with five high-level evidence gates and implementation/scenario detail in [PLAN.md](../../PLAN.md); [PLAN.md](../../PLAN.md) and the orchestration roadmap link that sequence. Keep core setup safeguards and freeze recovery expansion. Prefer reusing checkpoints/unfinished work and simpler attended orphan takeover, subject to common outcome tests against the current implementation. Dates cover ordinary overdue sources but not every forced retry or resumed-run ordering case; interrupted runs may lack finish.json entirely. The comparison must cover those gaps, selective resets, evidence/checkpoint write boundaries and orphan payloads not yet captured. Choose on correctness before prompt/code burden and expert-only interventions, then perform one agreed-cap attended rehearsal and retire superseded code/instructions only after verification. This is a design/sequence decision, not an implemented replacement or evidence of lower cost. No runtime contracts, personal state or schedules changed.
 
 ## 2026-11-27 — Source evidence precision matches stable selections
 

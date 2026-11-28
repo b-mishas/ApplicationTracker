@@ -2,6 +2,8 @@
 
 Updated 2026-11-28T08:46:00Z — Claude.
 
+Remaining work: [PLAN.md](PLAN.md); verified work: [HISTORY.md](HISTORY.md).
+
 ## Scope and checkout
 
 User-approved plain-language rewrite of START_HERE.html and renaming of the starter files. Main at 861116f, equal to the locally recorded origin/main (not fetched); remote/CI unverified. Committed as 7bb16e6 at the user's request (this file then updated in the working tree); not pushed.

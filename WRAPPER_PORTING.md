@@ -127,6 +127,6 @@ Record browser/viewport, fixtures, commands and results. Missing prerequisites o
 
 ## 6. Finish with traceable evidence
 
-Update HISTORY.md with the selected full source SHA(s), behavior, retained adaptations and verification. Rewrite HANDOFF_WRAPPER.md as a compact current snapshot, preserving other unfinished wrapper work and its limitations. Update PLAN.md only for changed future work; update both functional handoffs only when work actually spans both areas.
+Update HISTORY.md with the selected full source SHA(s), behavior, retained adaptations and verification. Rewrite HANDOFF_WRAPPER.md as a compact current snapshot, preserving other unfinished wrapper work and its limitations. Update [PLAN.md](PLAN.md) only for changed future work; update both functional handoffs only when work actually spans both areas.
 
 Report changed files, tests/browser results, migrations performed or pending, untested platforms, temporary-process cleanup and commit/push status. Remote/CI is unverified unless checked. Do not commit, push, restart a live installation or rebuild dist/ merely to finish a port. Commit/push and distribution builds require explicit requests. If packaging is requested separately, follow the existing release builder/audit procedure with pristine templates, neutral settings and empty inventory; current source verification does not prove older ZIPs contain the feature.

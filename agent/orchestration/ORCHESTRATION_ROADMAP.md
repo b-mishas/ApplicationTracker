@@ -2,84 +2,199 @@
 
 **Goal:** find relevant vacancies, assess them and store them reliably with economical context use.
 
+## Contents
+
+- [How to use this roadmap](#how-to-use-this-roadmap)
+- [State and responsibilities](#state-and-responsibilities)
+- [Invariants](#invariants)
+- [Milestones](#milestones)
+  - ✅ [1. Capture](#1--capture)
+  - ✅ [2. Recovery](#2--recovery)
+  - ✅ [3. Reporting](#3--reporting)
+  - ✅ [4. Live measurement](#4--live-measurement)
+  - ✅ [5. Simplification](#5--simplification)
+  - ✅ [6. Small-model acceptance](#6--small-model-acceptance)
+  - ✅ [7. Slim helper](#7--slim-helper)
+  - ✅ [8. Hand-off and recovery rehearsal](#8--hand-off-and-recovery-rehearsal)
+  - ✅ [9. Cheaper resume](#9--cheaper-resume)
+  - ✅ [10. Unannounced interruption and next-day rehearsal](#10--unannounced-interruption-and-next-day-rehearsal)
+  - ✅ [11. Break-even helper](#11--break-even-helper)
+  - ✅ [12. Break-even check](#12--break-even-check)
+  - ✅ [13. Capture check as default](#13--capture-check-as-default)
+  - ✅ [14. End-of-run bookkeeping by script](#14--end-of-run-bookkeeping-by-script)
+  - ✅ [15. Ledger written by a script](#15--ledger-written-by-a-script)
+  - ⬜ [16. Proof in real runs](#16-proof-in-real-runs)
+    - ✅ Two scheduled runs: `--open` agrees with Not done
+    - ⬜ One scheduled run that writes its ledger only through `ledger.mjs`
+    - ⬜ Re-rating rule in code, only if a run shows the prose is not followed ([PLAN.md](../../PLAN.md#planned-improvements) item 2)
+    - ⬜ LinkedIn alert and employer posting recognised as one vacancy ([PLAN.md](../../PLAN.md#planned-improvements) item 3)
+- [Why this design](#why-this-design)
+- [Next action](#next-action)
+
 ## How to use this roadmap
 
-Consult before changing search sequencing, capture, checkpoints, recovery, retention or reporting. **Check code before assuming implementation.** Amend the roadmap only when the **overall plan changes** (scope, priorities, sequencing or design direction); do not expand it for routine progress. Put details, decisions and verification in [ORCHESTRATION_HISTORY.md](ORCHESTRATION_HISTORY.md), current checkout state in [HANDOFF_AGENT.md](../../HANDOFF_AGENT.md). Keep brief accomplishments in [root HISTORY.md](../../HISTORY.md) and only a pointer in [PLAN.md](../../PLAN.md). This is maintainer guidance, not scheduled-run context or a pristine template.
+Read it before changing search sequencing, capture, checkpoints, recovery, retention or reporting. **Check the code before assuming something is implemented.** Amend the roadmap only when the overall plan changes (scope, priorities, sequencing or design direction). Details, decisions and verification go in [ORCHESTRATION_HISTORY.md](ORCHESTRATION_HISTORY.md), current checkout state in [HANDOFF_AGENT.md](../../HANDOFF_AGENT.md), brief entries in [HISTORY.md](../../HISTORY.md) and only a pointer in [PLAN.md](../../PLAN.md). This is maintainer guidance, not scheduled-run context or a pristine template.
 
-The [routine](../ROUTINE_PROMPT.md), [workflow](../../app/SEARCH_WORKFLOW.md), [interface](../../INTERFACE_FOR_TRACKER.md) and [batch schema](../../app/batch.schema.json) remain the runtime contracts. Update affected prompts and pristine copies together.
+The runtime contracts are the [routine](../ROUTINE_PROMPT.md), [workflow](../../app/SEARCH_WORKFLOW.md), [interface](../../INTERFACE_FOR_TRACKER.md) and [batch schema](../../app/batch.schema.json). Update the affected prompts and pristine copies together.
 
 ## State and responsibilities
 
 | Artifact | Purpose |
 |---|---|
-| run-completion.json | **Identify the run.** Records its id, start time, status, profile hash and the result files its ledger took in (older run-state folders: manifest.json). Unfinished source work is carried in coverage.json `unfinished`, not in a separate task list. |
-| run-ledger.jsonl | **Keep track of every discovered job vacancy.** Kept by the agent: one line per find with identity, source, state and decision, so unfinished work is not lost. The newest entry of a vacancy across runs counts. |
-| due.json | Select due sources; finish-run reports each one without evidence, and `--retry-for` carries the unchecked due sources of interrupted runs into the next run. |
-| source-evidence.jsonl | **Show what was actually checked.** Records search methods, pages/items inspected, coverage evidence, failures and where to continue. |
-| coverage.json | **Decide what to check next time.** Remembers successful source checks, reusable access methods, dropped vacancies and refresh/recheck history across runs. |
-| Inventory and importer reports | **Show what was stored.** jobs.json source files tell which run added or touched a record, regardless of retries; importer reports give counts and records to repair. |
+| run-completion.json | **Identifies the run:** ID, start time, status, profile hash and the result files the ledger took in. |
+| run-ledger.jsonl | **Tracks every vacancy found:** one line per find with identity, sources, state and decision. It is written only by `app/ledger.mjs`. The newest entry of a vacancy across runs counts. |
+| due.json, source-evidence.jsonl | **Show what was due and what was actually checked:** method, pages and items seen, failures and where to continue. |
+| finish.json | **Settles the run's books:** written by `app/finish-run.mjs`. It holds the outcome per source, counts and the retry list the next run carries. |
+| coverage.json | **Decides what to check next time:** successful checks, access methods, dropped vacancies, refresh history. |
+| jobs.json and importer reports | **Show what was stored.** Only the importer writes jobs.json. |
 
-The agent keeps the ledger itself and calls one read-only script, `capture-check.mjs`: per find `known`/`similar`/`new` against the inventory and dropped list, and `--open` for finds of any run still needing work (including decisions under another profile). At the end, `finish-run.mjs` (ported from JobTracker, 2026-11-24) derives the run's books from its files: `finish.json` with the retry list the next run carries, coverage.json `refreshed` and `dropped`. The agent judges relevance and evidence. **Only the existing importer writes inventory.** The retired run-state helper (milestones 5–12) is in commit 92e1d73.
+Scripts:
+- `capture-check.mjs` is read-only. It labels each find `known`, `repeat`, `similar` or `new`, and `--open` lists finds of any run that still need work.
+- `ledger.mjs` runs the check and records the finds (`add`), then applies decisions by find (`set`).
+- `finish-run.mjs` ends a run.
 
-**Terminology:** a job vacancy is a discovered role; the candidate is the human job seeker. Existing code/file identifiers containing `candidate` remain unchanged for compatibility.
+The agent judges relevance and evidence. The retired state helper (milestones 5–12[​](#9aqa)[​](#jjy9)[​](#6s9a)[​](#x5sp)[​](#s2r8)[​](#6ca3)[​](#zc2q)[​](#nw5p)) is in commit 92e1d73.
 
-**Where details live:** ledger fields, capture-check use and source-evidence and coverage procedures are in ROUTINE_PROMPT.md; the script's behaviour is in its header and tests. Verify exact validation against the script and batch schema. The history explains decisions and test evidence; it is not the field contract.
+**Terminology:** a job vacancy is a discovered role; the candidate is the job seeker. Identifiers that contain `candidate` stay unchanged for compatibility.
 
 ## Invariants
 
-- **Capture immediately**, including setup discoveries, before selecting postings to investigate. Every captured job vacancy has a disposition or remains discoverable as pending.
-- **Check finds at capture.** A find sharing a provider ID or posting URL with any inventory record or dropped entry is recorded as a duplicate before anyone reads or rates it; name-only matches are left to the agent.
-- **Reconcile before finishing.** Every find still open is decided or reported as not done, and stays listed for the next run whether or not its run is finished.
-- **Keep bookkeeping cheap.** Every helper call costs a lead turn that re-reads the whole context. Prefer one call per batch of finds and one per batch of decisions; put command lines in the routine so the agent need not read the contracts.
-- **Assessment is not delivery.** Preserve reusable results and distinguish prepared batches from confirmed imports. Deduplicate conservatively; retain distinct vacancies and source occurrences.
-- Save after discovery/result batches, assessments, source attempts and imports, and before blocking calls—not after every tool call. On restart, inspect saved pending work before repeating external work.
-- Respect current scope and profile revisions. Temporary exclusions never become permanent preferences. Resume mutable listings with overlap and deduplication.
-- Source obligations survive interruption and selective scope changes through the finish/retry chain and reset-cleared checkpoints. Interrupted runs are taken over (`takenOverBy`), never deleted or retagged; their saved finds must reach a ledger.
-- **Source coverage needs evidence.** Partial listings never earn successful check dates; cached methods and task labels do not prove coverage.
-- Derive delivery and "added this run" from the inventory, not from per-attempt receipts. The importer is idempotent, so an interrupted import is simply rerun; its report describes the latest attempt only.
-- Preserve unresolved work and all dependencies. Current policy retains all runs; destructive pruning remains deferred. No automatic legacy migration.
-- Derive counts from saved state and evidence. Identify uncertainty and differing count scopes explicitly; never invent missing metrics or coverage.
-- Use one lead writer; subagents only write result files. State cannot interrupt blocked tools or recover discoveries the agent never captured.
+- **Capture immediately**, setup discoveries included, before selecting postings to read. Every vacancy captured has a decision or stays listed as pending.
+- **Check finds at capture.** A find that shares a provider ID or posting URL with a stored record or dropped entry is recorded as a duplicate before anyone reads or rates it. Name-only matches are left to the agent.
+- **Reconcile before finishing.** Every open find is decided or reported as not done, and stays listed for the next run.
+- **Keep bookkeeping cheap.** Every script call costs a lead turn that re-reads the whole context. Use one call per batch of finds and one per batch of decisions, and put the command lines in the routine.
+- **Assessment is not delivery.** Keep reusable results, and tell prepared batches apart from confirmed imports. Deduplicate conservatively: keep distinct vacancies and every source.
+- Save after discovery and result batches, assessments, source attempts and imports, and before blocking calls. On restart, inspect saved pending work before repeating external work.
+- Respect the current scope and profile. Temporary exclusions never become permanent preferences. Resume changing listings with overlap and deduplication.
+- **Source work survives interruptions** through the finish and retry chain. Interrupted runs are taken over (`takenOverBy`), never deleted, and their saved finds must reach a ledger.
+- **Source coverage needs evidence.** Partial listings never earn a successful check date.
+- Derive delivery and "added this run" from jobs.json. The importer is idempotent, so an interrupted import is simply rerun.
+- Keep all runs and unresolved work. Destructive pruning stays deferred.
+- Derive counts from saved state and evidence. Name any uncertainty and never invent metrics.
+- One lead writer; subagents only write result files.
 
-Avoid self-reported call budgets, mid-run stop/resume protocols, a database/framework, transcript archives, **serialized conversation state**, copied page dumps, duplicate manual counters and per-call narrative diaries. Keep compact evidence sufficient for decisions and recovery.
+Avoid self-reported call budgets, mid-run stop and resume protocols, a database or framework, transcript archives, serialized conversation state, copied page dumps, duplicate manual counters and narrative diaries.
 
-## Milestones and acceptance
+## Milestones
 
-- [x] **1. Capture:** durable job-vacancy ingestion and reusable assessments across setup/routine boundaries. Seven captured, three assessed, four pending survive fresh-process recovery.
-- [x] **2. Recovery:** profile staleness, pending queries, saved cursors and safe retention (receipt-based import recovery was later replaced by inventory-derived delivery, see milestone 5). Required interruption checks cover extraction, assessment, batch creation, inventory commit, report write and archival, including partial/ambiguous imports, missing/overwritten reports and preserved user fields. See history for which checks are implemented and their limits.
-- [x] **3. Reporting:** generated job-vacancy/task/import totals and aligned prompts. Counts reconcile or expose uncertainty; no unsupported source-coverage claims. Details and limitations are in the history.
-- [x] **4. Live measurement (narrow evaluation concluded, limitations recorded):** compare equivalent continuous and interrupted agent runs for retained job vacancies, outcomes, repeated external reads and native token use. Report excluded capabilities and unavailable measurements. A narrow check is not full setup, browser or platform acceptance.
+Each milestone has its result in bold, then the key details; the full evidence, costs and limitations are in the history.
 
-Use isolated rehearsal inventories and fictional profiles, **never real application records**. Include stale profiles, run-only exclusions, changed pagination, a 31-day-old unresolved job vacancy and its referenced payload and user-owned fields in relevant tests. Measure token savings before claiming them.
+### 1. ✅ Capture[​](#6f45)
 
-- [x] **5. Simplification:** keep capture, cross-run `next` and the derived summary; drop revision checks, call budgets, stop/context/resume and the import receipt layer; derive delivery from jobs.json. Fixture-tested; no agent run yet.
-- [x] **6. Small-model acceptance:** a multi-posting rehearsal on the routine's intended models (smallest/middle subagents) with and without the state helpers, comparing retained vacancies, summary accuracy and native token use. **Result (2026-11-20, one run per arm):** equal retention, no trap reads and exact counts in both arms; helpers cost 57% more input, so the decision rule says cut further. Recovery across runs was not exercised.
+**Durable capture of vacancies and reusable assessments across setup and routine.**
 
-- [x] **7. Slim helper:** after milestone 6 and Codex's review, one helper with init, capture (with the inventory/dropped check and earlier-run decisions), resolve (short ids, flat fields) and summary; no task list; current run found from `CURRENT`; posting reads delegated from three postings up. Fixture-tested; no agent run yet.
-- [x] **8. Hand-off and recovery rehearsal:** same reader model and delegation policy in both arms; a delegated employer batch containing known vacancies under alternate URLs and IDs; an interruption after assessment and before import, resumed by a fresh agent. Compare retained vacancies, repeated reads and ratings, duplicate imports, summary accuracy, native tokens and CLI cost against the plain routine (b66c262). **Result (2026-11-21, two repetitions per arm, prompt-level stop):**
-  - Both arms lost nothing, made no duplicate imports, kept the same-title new requisition and reused every saved rating.
-  - The helper rated no known vacancy (plain: 3 per repetition, none imported), but it repeated more work after resuming.
-  - It cost 15% more, so the decision rule says shrink to the capture check.
-- [x] **9. Cheaper resume:** after Codex's review of milestone 8. `init` continues today's unfinished run and lists result files never captured; `summary` ends a run. The routine resumes from saved source evidence and extracts and retries only under the retry rules (7d2529c). Fixture-tested; no agent run yet.
-- [x] **10. Unannounced interruption and next-day rehearsal:** one capped pair (about USD 5) on the same base, with state handling as the only difference; a plain ledger with equally explicit save points is the comparator. Several sources with aliases, a same-title requisition, an out-of-scope role, partial pagination, a transient failure and a due refresh. An unannounced kill once a subagent result file is saved, then a next-day run with the normal prompt. Judge against frozen ground truth: retained vacancies, inappropriate imports, unfinished due work, redundant reads and ratings, duplicate imports, summary accuracy, billed cost (cached and uncached input separately). Keep the carry-over only if it prevents a loss or unfinished due work that the plain ledger misses. **Result (2026-11-22, one pair on 7d2529c, USD 2.78):**
-  - Both arms imported 5/5 relevant vacancies, made no wrong or duplicate imports, rated no known vacancy and finished all due work.
-  - The carry-over prevented nothing the plain ledger missed and cost 12% more, so the rule says shrink.
-- [x] **11. Break-even helper:** cut what milestone 10 showed costing more: compact one-line `capture` output with a short note, no re-printing of captured files or reading RUN_STATE.md, open finds of earlier runs moved into the current run (no `--run`), and `summary` counting this run's ratings by basis and source outcomes from source-evidence.jsonl. The routine also asks for filtered file reads and independent tool calls in one turn, which applies with or without the helper. Fixture-tested; no agent run yet.
-- [x] **12. Break-even check:** repeat milestone 10's scenario on the milestone 11 base with three arms, one run each and a USD 5 cap: the full helper, capture check only (a small script that prints `known`/`similar`/`new` and writes nothing, with the agent keeping a plain ledger), and the plain ledger. All three keep the base's general output rules. Choose the full helper only if it is measurably cheaper or more correct than both; otherwise capture-only if it loses nothing and costs no more than the plain ledger (about 10% noise allowed); otherwise the plain ledger. **Result (2026-11-22, on 92e1d73, USD 3.41):**
-  - Costs: helper USD 1.10, capture-only 1.05, plain 1.09.
-  - The plain ledger silently lost one relevant vacancy (a same-title second requisition left pending).
-  - The helper and capture-only arms kept it, but imported one out-of-scope role on a rating judgement.
-  - Under the frozen wording the rule picks the plain ledger; read as "loses no vacancy", it picks capture-only. Codex's review called NK-24318 a policy ambiguity, kept the literal result on record and recommended capture-only with a finish-time check of open finds.
-- [x] **13. Capture check as default:** `app/capture-check.mjs` (known/similar/new, and `--open`) with the agent's own run ledger; run-state.mjs and candidate-ledger.mjs retired (recoverable from 92e1d73). After Codex's implementation review: `--open` covers all runs (newest entry per vacancy), lists unknown states and unreadable ledgers, and flags decisions under another profile via a per-run profile hash. Fixture-tested; no agent run yet.
+- Acceptance: seven finds captured, three assessed and four pending survive a fresh-process recovery.
+
+### 2. ✅ Recovery[​](#7t9w)
+
+**Profile staleness, pending queries, saved cursors, safe retention and interruption checks from extraction to archival.**
+
+- Interruption checks cover extraction, assessment, batch creation, inventory commit, report write and archival, including partial or ambiguous imports, missing or overwritten reports and preserved user fields.
+- Receipt-based import recovery was later replaced by delivery derived from jobs.json (milestone 5[​](#9aqa)).
+
+### 3. ✅ Reporting[​](#a3v5)
+
+**Totals derived from saved state, with prompts aligned to them; no unsupported coverage claims.**
+
+- Vacancy, task and import totals are generated, not counted by hand; counts reconcile or name their uncertainty.
+
+### 4. ✅ Live measurement[​](#8uds)
+
+**Continuous against interrupted runs, as a narrow evaluation with its limitations recorded.**
+
+- Equivalent continuous and interrupted runs compared for retained vacancies, outcomes, repeated external reads and native token use.
+- A narrow check, not full setup, browser or platform acceptance; excluded capabilities are recorded in the history.
+
+### 5. ✅ Simplification[​](#9aqa)
+
+**Dropped revision checks, call budgets, stop/resume and import receipts; delivery derived from jobs.json.**
+
+- Kept capture, the cross-run `next` and the derived summary.
+- Fixture-tested only.
+
+### 6. ✅ Small-model acceptance[​](#jjy9)
+
+**Equal results with and without the helpers; the helpers cost 57% more input, so the next step was to cut.**
+
+- 2026-11-20, one run per arm on the intended models (smallest and middle subagents).
+- Both arms: equal retention, no trap reads, exact counts. Recovery across runs was not exercised.
+
+### 7. ✅ Slim helper[​](#6s9a)
+
+**One helper with init, capture, resolve and summary.**
+
+- Capture with the inventory and dropped-list check and earlier-run decisions, short IDs, no task list; posting reads delegated from three postings up.
+- Fixture-tested only.
+
+### 8. ✅ Hand-off and recovery rehearsal[​](#x5sp)
+
+**Both arms lost nothing; the helper cost 15% more, so it was shrunk toward a capture check.**
+
+- 2026-11-21, two repetitions per arm: a delegated employer batch with known vacancies under alternate URLs and IDs, stopped after assessment and before import, resumed by a fresh agent.
+- No losses or duplicate imports, every saved rating reused. The helper rated no known vacancy (plain ledger: 3 per repetition, none imported) but repeated more work after resuming.
+
+### 9. ✅ Cheaper resume[​](#s2r8)
+
+**Continue today's unfinished run from saved evidence and extracts.**
+
+- `init` continues today's unfinished run and lists result files never captured; failed sources are retried only under the retry rules (7d2529c).
+- Fixture-tested only.
+
+### 10. ✅ Unannounced interruption and next-day rehearsal[​](#6ca3)
+
+**The carry-over prevented nothing the plain ledger missed and cost 12% more.**
+
+- 2026-11-22, one capped pair (USD 2.78): aliases, a same-title requisition, an out-of-scope role, partial pagination, a transient failure and a due refresh; killed once a subagent result file was saved, then a next-day run.
+- Both arms imported 5/5 relevant vacancies with no wrong or duplicate imports and finished all due work.
+
+### 11. ✅ Break-even helper[​](#zc2q)
+
+**Compact output; open finds carried into the current run.**
+
+- One-line `capture` output, no re-printing of captured files, and a `summary` counting ratings by basis and source outcomes from source-evidence.jsonl.
+- The routine also asks for filtered file reads and independent tool calls in one turn, with or without a helper.
+
+### 12. ✅ Break-even check[​](#nw5p)
+
+**Three arms at about equal cost. Only the plain ledger lost a vacancy, so the capture check was chosen.**
+
+- 2026-11-22 on 92e1d73, USD 3.41 in total: full helper 1.10, capture check only 1.05, plain ledger 1.09.
+- The plain ledger silently lost a same-title second requisition. The other two kept it but imported one out-of-scope role (NK-24318) on a rating judgement, which Codex's review called a policy ambiguity.
+
+### 13. ✅ Capture check as default[​](#y8q3)
+
+**`capture-check.mjs` with `--open` over all runs and a profile hash for re-rating; state helpers retired.**
+
+- After Codex's review, `--open` covers all runs (newest entry per vacancy), lists unknown states and unreadable ledgers, and flags decisions under another profile.
+- run-state.mjs and candidate-ledger.mjs are recoverable from 92e1d73.
+
+### 14. ✅ End-of-run bookkeeping by script[​](#7rg5)
+
+**`finish-run.mjs` from JobTracker (2026-11-24) derives finish.json, the retry list, `refreshed` and `dropped` from the run files.**
+
+- finish.json holds the outcome per source, the counts and the retry list, and `--retry-for` hands that list to the next run.
+- It also lists due sources without evidence, ratings without a full reading and unconfirmed refreshes.
+
+### 15. ✅ Ledger written by a script[​](#wxv3)
+
+**`ledger.mjs` from JobTracker (2026-11-28), after its 27 Nov lead kept the ledger with one-off scripts that edited lines by number. It also brought tenant-aware matching and summary counts from finish.json.**
+
+- `add` records known finds as duplicates and merges repeats; `set` applies decisions by find, all or nothing.
+- Replaying the 27 Nov alert files gave 319 ledger lines instead of 478. Fixture-tested here; no run of this routine with it yet.
+
+### 16. Proof in real runs[​](#hf3m)
+
+**The design has to hold in scheduled runs, not only in rehearsals.**
+
+- ✅ Two JobTracker scheduled runs (23 and 27 Nov): `--open` agreed with Not done and no dropped find was lost; USD 4.71 and 10.11.[​](#2jfn)
+- ⬜ One scheduled run that writes its ledger only through `ledger.mjs`, with a summary that agrees with finish.json.[​](#sr29)
+- ⬜ Re-rating rule in code ([PLAN.md](../../PLAN.md#planned-improvements) item 2[​](#h3z5)), only if a run shows `reassess` finds are not rated again.[​](#r7pb)
+- ⬜ A LinkedIn alert and the employer posting of one job recognised as the same vacancy ([PLAN.md](../../PLAN.md#planned-improvements) item 3[​](#nns3)).[​](#6unq)
 
 ## Why this design
 
-The work began with 1fbdd54 (2026-11-19), which answered the rehearsal below by adding the run evidence files run-completion.json and source-evidence.jsonl; the state helper and this roadmap followed in 72a1467.
+A rehearsal on 2026-11-19 lost plausible vacancies it had extracted, began discovery before capturing anything, stalled in browser access and wrote inconsistent summaries ([report](../../rehearsal/runs/terra-rehearsal-20261119T201042Z/evaluation/REPORT.md); local, may be absent). Commit 1fbdd54 answered it with the run evidence files, and 72a1467 added the state helper and this roadmap. Thirteen milestones of rehearsals then cut the helper back to the smallest design that lost nothing: a read-only check, a scripted ledger and a scripted finish.
 
-The earlier rehearsal lost plausible extracted job vacancies, began discovery before formal run capture, stalled in browser access and produced inconsistent summaries. Files helped continuity, but did not establish autonomous recovery or token savings. Original local evidence: [report](../../rehearsal/runs/terra-rehearsal-20261119T201042Z/evaluation/REPORT.md), [prompt log](../../rehearsal/runs/terra-rehearsal-20261119T201042Z/evaluation/REHEARSAL_PROMPT_LOG.md). These ignored artifacts may be absent elsewhere. Design initially reviewed with gpt-6.1-sol at Medium effort.
+## Next action
 
-## Current next action
-
-Setup recovery was simplified under [setup roadmap M7](../../ROADMAP_SETUP.md#m7--evaluate-recovery-simplification-before-broader-acceptance): existing checkpoints, the retry chain and routine takeover replaced historical scope reconstruction, selection journals and generic orphan verification after common outcome tests passed. The attended rehearsal (M7.4) is still open; no new pending-work store or deletion of evidence was added. This evaluation precedes broader setup acceptance and does not replace the ordinary-run observations below.
-
-JobTracker's 23 and 27 Nov scheduled runs met the `--open`/Not done check; the lead's hand-kept ledger was then replaced by `app/ledger.mjs` (history 2026-11-28). Next, observe one scheduled run that writes its ledger only through it. Earlier guidance: observe ordinary scheduled searches with the capture check: what `--open` lists at start and finish, whether Not done agrees with it, and cost against earlier runs; revisit parts of the full helper only for failures they would have prevented (for example a listing gone before a resume, leaving saved extracts as the only copy). Real runs are Claude desktop scheduled tasks or Codex automations, not the CLI: rehearsal costs compare arms, but absolute costs and cache pricing differ there.
+Observe one scheduled run that uses `ledger.mjs` (milestone 16[​](#hf3m)). It will probably be a JobTracker run once its prompt is reinstalled.

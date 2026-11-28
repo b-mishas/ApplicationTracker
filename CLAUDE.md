@@ -2,7 +2,7 @@
 
 ## Read before editing
 
-Verify the actual working directory and Git root, read the relevant handoff, inspect branch, HEAD, upstream, latest commits and staged/unstaged/untracked changes, then read `PLAN.md`, `HISTORY.md` and `INTERFACE_FOR_TRACKER.md` for the task. Verify the actual code: a planned feature is not necessarily implemented. Preserve unfinished changes from other agents. Only one agent should edit a checkout at a time.
+Verify the actual working directory and Git root, read the relevant handoff, inspect branch, HEAD, upstream, latest commits and staged/unstaged/untracked changes, then read [PLAN.md](PLAN.md), `HISTORY.md` and `INTERFACE_FOR_TRACKER.md` for the task. Verify the actual code: a planned feature is not necessarily implemented. Preserve unfinished changes from other agents. Only one agent should edit a checkout at a time.
 
 Select the handoff by function, regardless of which assistant performs the work:
 - `HANDOFF_AGENT.md`: search orchestration, API fetching, extraction, filtering, discovery-batch preparation, prompts, setup/customization workflows, guides, profiles and their pristine templates. Supporting scripts such as `fetch-boards.mjs` belong here regardless of their directory.
@@ -32,7 +32,9 @@ After a meaningful verified milestone, before handing work to another assistant,
 
 Include UTC update time, assistant, scope/objective, branch/HEAD/upstream, changed files and intent, completed work, verification/results, known failures, untested platforms, next action and active operations. Distinguish proposals from implemented changes. Mark remote/CI state as unverified unless checked. Replace stale information within the relevant scope and link durable documents instead of repeating them. Never include credentials or raw transcripts.
 
-Keep `PLAN.md` shared for future work/design decisions and `HISTORY.md` shared for verified accomplishments. Do not mark planned work as accomplished. HISTORY.md is newest first: insert new entries directly below the 20-hyphen separator line under its introduction, above older entries. Separate handoffs do not authorize concurrent editing of the same checkout; only one assistant should edit a checkout at a time.
+Keep [PLAN.md](PLAN.md) shared for future work/design decisions and `HISTORY.md` shared for verified accomplishments. Do not mark planned work as accomplished. HISTORY.md is newest first: insert new entries directly below the 20-hyphen separator line under its introduction, above older entries. Separate handoffs do not authorize concurrent editing of the same checkout; only one assistant should edit a checkout at a time.
+
+[PLAN.md](PLAN.md) (items and tasks), ROADMAP.md (steps and checklist items), agent/orchestration/ORCHESTRATION_ROADMAP.md (milestones and checklist items) and HISTORY.md (entries) use hidden item IDs: follow the item-ids skill (`.claude/skills/item-ids` for Claude, `.agents/skills/item-ids` for Codex). Visible numbers stay for humans; every number reference in current documents also carries its target's ID. Older HISTORY entries keep their references as written, since their numbers may predate renumbering.
 
 Keep plans current: show what is done, what remains, and the supporting evidence. Distinguish implementation from verification or acceptance; mark an objective complete when all its requirements are met.
 
