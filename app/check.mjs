@@ -206,6 +206,14 @@ try{
   const corrected=await update({status,applicationDate:''});assert.equal(corrected.job.status,status);
  }
  console.log('PASS: clearing a pending application date restores Shortlisted, persists across reload, removes export membership and supports Undo; later stages stay unchanged.');
+ for(const status of ['New','Shortlisted']){
+  await update({status});const beforeApply=await update({quickAction:'urgent',urgent:true});
+  const newlyApplied=await update({status:'Applied'});assert.equal(newlyApplied.job.urgent,false);
+  assert.equal((await(await fetch(base+'/api/jobs')).json()).data.jobs.find(item=>item.id===job.id).urgent,false);
+  const undoApply=await undo(newlyApplied);assert.equal(undoApply.status,200);
+  assert.deepEqual(withoutTimestamp((await undoApply.json()).job),withoutTimestamp(beforeApply.job));
+ }
+ console.log('PASS: applying from New/Shortlisted clears urgency in storage; Undo restores the original urgent entry.');
  const module=await fetch(base+'/view-model.mjs');assert.equal(module.status,200);assert(module.headers.get('content-type').includes('javascript'));
  console.log('PASS: save/revision/origin checks; reversible and idempotent quick dismissal; notes/date/German detail preserved; frontend module served.');
 }finally{if(child){child.kill();await new Promise(resolve=>child.once('exit',resolve));}await rm(dir,{recursive:true,force:true});}

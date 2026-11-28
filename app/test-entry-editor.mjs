@@ -204,6 +204,12 @@ try{
  const backward={...original,status:'Applied',applicationDate:'2026-11-27',interviewDate:'2026-11-26'};
  applyEntryChanges(backward,{applicationDate:'',interviewDate:'2026-11-25'},'2026-11-28');assert.equal(backward.status,'Shortlisted');assert.equal(backward.interviewDate,'');
  console.log('PASS: editor application-date clearing restores Shortlisted atomically; Undo and history survive, legacy undated applications stay Applied.');
+ const urgentState=await state();
+ const flaggedResponse=await patch({id:original.id,revision:urgentState.revision,changes:{status:'Shortlisted',urgent:true}});assert.equal(flaggedResponse.status,200);const flaggedApplication=await flaggedResponse.json();
+ const appliedResponse=await patch({id:original.id,revision:flaggedApplication.revision,changes:{status:'Applied',urgent:true}});assert.equal(appliedResponse.status,200);const appliedWithoutUrgency=await appliedResponse.json();
+ assert.equal(appliedWithoutUrgency.job.status,'Applied');assert.equal(appliedWithoutUrgency.job.urgent,false,'Applied transition wins over a checked Urgent field');
+ const undoAppliedResponse=await patch({id:original.id,revision:appliedWithoutUrgency.revision,quickAction:'undo',undoToken:appliedWithoutUrgency.undoToken});assert.equal(undoAppliedResponse.status,200);assert.deepEqual(withoutTimestamp((await undoAppliedResponse.json()).job),withoutTimestamp(flaggedApplication.job));
+ console.log('PASS: full Edit clears urgency on application, including a simultaneous urgent checkbox, and Undo restores it.');
 }finally{
  if(server&&server.exitCode===null){const stopped=new Promise(resolve=>server.once('exit',resolve));server.kill();await stopped;}
  await rm(directory,{recursive:true,force:true,maxRetries:5});

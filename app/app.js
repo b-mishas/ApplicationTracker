@@ -34,7 +34,7 @@ const rowStage=status=>stageClasses.get(status)||'';
 const defaultStatusFilter=()=>statuses.filter(status=>!['Rejected','Dismissed','Withdrawn'].includes(status));
 const filters={status:defaultStatusFilter()};
 const inProgressStatuses=['Applied','Interview','Offer'];
-const statusPresets={New:['New'],Shortlisted:['Shortlisted'],Urgent:['New','Shortlisted'],'In progress':inProgressStatuses,Interviews:['Interview','Offer'],[APPLIED_TOTAL]:[APPLIED_TOTAL],[INTERVIEW_TOTAL]:[INTERVIEW_TOTAL],[OFFER_TOTAL]:[OFFER_TOTAL],All:statuses};
+const statusPresets={New:['New'],Shortlisted:['Shortlisted'],Urgent:['Shortlisted'],'In progress':inProgressStatuses,Interviews:['Interview','Offer'],[APPLIED_TOTAL]:[APPLIED_TOTAL],[INTERVIEW_TOTAL]:[INTERVIEW_TOTAL],[OFFER_TOTAL]:[OFFER_TOTAL],All:statuses};
 const compactColumns=new Set(['fit','star','country','workMode','status','firstSeen','applicationDate','lastInterview','postedDate']);
 const visible=new Set(fields.slice(0,9).map(x=>x[0]));
 let layoutPreset,presetLayouts={};
@@ -329,7 +329,9 @@ function refreshOverview(){
  $('interview-total').textContent=data.jobs.filter(job=>interviewDetails(job).hasInterview).length;
  $('shortlist').textContent=data.jobs.filter(j=>j.status==='Shortlisted').length;
  $('new-count').textContent=data.jobs.filter(j=>j.status==='New').length;
- $('urgent').textContent=data.jobs.filter(j=>j.urgent&&statusPresets.Urgent.includes(effectiveStatus(j))).length;
+ const urgent=data.jobs.filter(j=>j.urgent&&statusPresets.Urgent.includes(effectiveStatus(j))).length;
+ $('urgent').textContent=urgent;
+ $('urgent-preset').hidden=urgent===0;
  $('active').textContent=data.jobs.filter(j=>inProgressStatuses.includes(effectiveStatus(j))).length;
  const interviews=data.jobs.filter(j=>statusPresets.Interviews.includes(effectiveStatus(j))).length;
  $('interviews-current').textContent=interviews;
@@ -401,6 +403,8 @@ async function restoreViewState(){
  if(view){
   for(const key of Object.keys(filters))delete filters[key];
   Object.assign(filters,view.filters);$('search').value=view.search;
+  // Upgrade only the former Urgent preset, preserving other custom selections.
+  if(view.layoutPreset==='Urgent'&&filters.status?.length===2&&['New','Shortlisted'].every(status=>filters.status.includes(status))&&filters.star?.length===1&&filters.star[0]==='Urgent')filters.status=['Shortlisted'];
   if(view.presetLayouts){
    presetLayouts=upgradePresetLayouts(view.presetLayouts,view.presetDefaultsVersion);
    if(view.layoutPreset&&view.layout){
@@ -1020,7 +1024,7 @@ function updateSidebarSpace(){
 function layoutSidebarSpace(){
  // Intrinsic sizes change with counts, visibility, fonts and CSS breakpoints,
  // not with every pixel of a drag. Keep constrained panel sizes out of the cache.
- const key=JSON.stringify([sidebar.textContent,$('offers-preset').hidden,$('interviews-preset').hidden,
+ const key=JSON.stringify([sidebar.textContent,$('offers-preset').hidden,$('interviews-preset').hidden,$('urgent-preset').hidden,
   innerWidth<=580,innerWidth<=850,compactNavigation.matches,innerWidth<=1600]);
  if(key!==sidebarMeasurementKey){sidebarMeasurementKey=key;sidebarIntrinsicWidths.clear();}
  const fullLabels=sidebarDensity==='full'||(sidebarDensity==='auto'&&innerWidth>1600);

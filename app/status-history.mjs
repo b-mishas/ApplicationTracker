@@ -62,6 +62,7 @@ export function updateStage(job, input, today) {
  if(oldStatus==='Applied'&&status==='Applied'&&job.applicationDate&&input.applicationDate==='')status='Shortlisted';
  const changed = status !== oldStatus;
  job.status = status;
+ if(changed&&status==='Applied')job.urgent=false;
  delete job.interviewOutcome;
  // A real transition gets a new application date; ordinary saves keep edits/clears.
  if (Object.hasOwn(input,'applicationDate') || status === 'Applied' && changed) job.applicationDate = input.applicationDate ?? today;

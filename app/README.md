@@ -18,6 +18,8 @@ Drag a heading’s right edge to resize its column. Double-click the edge to res
 
 Preset defaults: All positions uses the standard nine columns. New adds First found; Shortlisted and Urgent add Posted at the end. Applied keeps Actions and adds Applied on at the end; Applications sent replaces Actions with Applied on. Interview invites and Offers received also add Last interview after Applied on. Last interview reads the existing interview date, falling back to the latest legacy Interview history entry; a cleared date stays empty. It supports date filtering and sorting. Older shared layouts are retained for custom filter combinations; named presets initially use these defaults.
 
+Urgent shows flagged Shortlisted positions only and hides when none remain. Moving to Applied clears urgency, including a checked Urgent field in full Edit; Undo restores the previous flag. Older saved Urgent views upgrade to this rule while custom filter combinations remain unchanged.
+
 ## Correct an entry
 
 Expand a position and choose **Edit**. Row fields and the three detail columns form one draft: correct vacancy details, assessment, countries, dates and source links, then **Save** or **Cancel**. Group accepts your own text. Additional fields are collapsed; IDs, import timestamps and historical status records remain read-only. Source evidence filenames are hidden and preserved. **Primary** chooses the title's link; unfamiliar changed URLs require a Link type choice.

@@ -145,11 +145,11 @@ console.log('PASS: bold dated deadline, invalid/unknown suppression, editable ca
  const shell={dataset:{density:'full'},classList:{remove:key=>classes.delete(key),toggle:(key,on)=>on?classes.add(key):classes.delete(key)},
   style:{getPropertyValue:key=>properties.get(key)??'',setProperty:(key,value)=>{writes++;properties.set(key,value);}},
   parentElement:{getBoundingClientRect:()=>({width:1100})}};
- const nav={textContent:'Applications sent 1'},offers={hidden:false};
+ const nav={textContent:'Applications sent 1'},offers={hidden:false},urgent={hidden:true};
  const ctx=vm.createContext({sidebarShell:shell,sidebar:nav,sidebarDensity:'full',sidebarPinned:false,
   sidebarPanel:{getBoundingClientRect:()=>{measurements++;return {width:shell.dataset.density==='compact'?130:200};}},
   innerWidth:1200,compactNavigation:{matches:false},columnWidths:{},fitColumnWidths:()=>({total:900}),
-  $:id=>id==='offers-preset'?offers:{children:[]},
+  $:id=>id==='offers-preset'?offers:id==='urgent-preset'?urgent:{children:[]},
   document:{querySelector:()=>({offsetWidth:100,clientWidth:100})},getComputedStyle:()=>({columnGap:'0'}),
   requestAnimationFrame:fn=>{frames.push(fn);return frames.length;}});
  vm.runInContext(block('let sidebarSpaceFrame=', 'const sidebarSpaceObserver='),ctx);
@@ -161,6 +161,8 @@ console.log('PASS: bold dated deadline, invalid/unknown suppression, editable ca
  assert.equal(writes,previousWrites,'Unchanged layout does not rewrite CSS widths');
  nav.textContent='Applications sent 1000';ctx.updateSidebarSpace();frames.shift()();
  assert.equal(measurements,4,'Count changes invalidate both cached label widths');
+ urgent.hidden=false;ctx.updateSidebarSpace();frames.shift()();
+ assert.equal(measurements,6,'Urgent visibility invalidates both cached label widths');
 }
 console.log('PASS: sidebar updates coalesce, reuse intrinsic measurements and invalidate changed counts.');
 

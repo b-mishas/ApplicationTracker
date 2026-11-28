@@ -4,6 +4,14 @@
 
 --------------------
 
+## 2026-11-28 — Shortlisted urgency rules and preset hints[​](#9un5)
+
+- Ported JobTracker 0e003d740dcbac466f769453670f642ffccd3840: Urgent counts/filters only flagged Shortlisted positions and hides at zero. Sidebar intrinsic-width caching includes its visibility. Former named Urgent views (New + Shortlisted with the Urgent action filter) upgrade without changing custom combinations, search or saved layouts.
+- Entering Applied clears urgency centrally and in full Edit even with a simultaneous Urgent checkbox. Same-stage edits keep manual urgency; Undo restores the earlier entry. No bulk reset, new field, import change or data migration. Updated all nine full-button preset hints and matched the collapsed rail hints.
+- Focused urgency, scheduler/cache, columns, Interviews, editor UI/full editor, model and wrapper/API suites passed. Disposable Chrome verified counts/filtering, saved-view reload with search and manual width, zero-count hiding, apply/Undo, the conflicting full-Edit checkbox and all hints. Screenshots inspected; no browser exceptions. Previous responsive viewport checks cover 580–1800 px at emulated scale 1.25. Firefox/touch/physical scaling and recipient acceptance remain unverified.
+- Kept ApplicationTracker's rail/pinning/manual density, portable settings/paths/exports and local dates. Source and live inventory/settings unchanged; fixture/browser/server removed. Two scoped commits authorized; no push, live restart or ZIP rebuild. Existing HANDOFF_AGENT.md edit and design/ remain separate.
+
+
 ## 2026-11-28 — Complete responsive resize batching[​](#5vqb)
 
 - Reviewed JobTracker 6baec4d16f086db42da0515f4da44f314de5591c, itself adapted from this wrapper's c00e12d. Column shrinking/minimums, whole-pixel allocation, compact labels, scrollbar gutter, sidebar caching and tighter spacing were already present; retained our rail, pinning, manual density and portable exports/settings. Did not copy JobTracker metadata or its simpler navigation.

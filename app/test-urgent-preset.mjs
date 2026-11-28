@@ -1,0 +1,31 @@
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import vm from 'node:vm';
+import * as history from './status-history.mjs';
+import {filterAndSort,APPLIED_TOTAL,INTERVIEW_TOTAL,OFFER_TOTAL} from './view-model.mjs';
+const source=await readFile(new URL('./app.js',import.meta.url),'utf8');
+const block=(start,end)=>source.slice(source.indexOf(start),source.indexOf(end,source.indexOf(start)));
+const elements=new Map(),$=id=>{if(!elements.has(id))elements.set(id,{textContent:'',hidden:false,classList:{toggle(){}}});return elements.get(id);};
+const jobs=[{id:'new',status:'New',urgent:true},{id:'shortlist',status:'Shortlisted',urgent:false},{id:'interview',status:'Interview',urgent:true}];
+const filters={};
+const context=vm.createContext({...history,APPLIED_TOTAL,INTERVIEW_TOTAL,OFFER_TOTAL,statuses:history.STATUS_VALUES,
+ inProgressStatuses:['Applied','Interview','Offer'],data:{jobs},$,filters,updateSidebarLabel(){},canChangeView:()=>true,
+ hasUrgentFilter:()=>Boolean(filters.star),setCheckboxFilter:(key,values)=>{filters[key]=values;},render(){},refreshOpenFilter(){}});
+vm.runInContext(block('const statusPresets=','const compactColumns=')+block('function refreshOverview(','function refreshUndoButton(')+block('function selectStatusPreset(',"$('status-presets').onclick="),context);
+context.refreshOverview();assert.equal($('urgent').textContent,0);assert.equal($('urgent-preset').hidden,true);
+jobs[1].urgent=true;context.refreshOverview();assert.equal($('urgent').textContent,1);assert.equal($('urgent-preset').hidden,false);
+context.selectStatusPreset({target:{closest:()=>({dataset:{statusPreset:'Urgent'}})}});
+assert.deepEqual([...filters.status],['Shortlisted']);assert.deepEqual([...filters.star],['Urgent']);
+assert.deepEqual(filterAndSort(jobs,{filters}).map(job=>job.id),['shortlist']);
+history.updateStage(jobs[1],{status:'Applied'},'2026-11-28');context.refreshOverview();
+assert.equal(jobs[1].urgent,false);assert.equal($('urgent-preset').hidden,true);
+const sameStage={status:'Applied',urgent:true};history.updateStage(sameStage,{status:'Applied',notes:'Unrelated'},'2026-11-28');assert.equal(sameStage.urgent,true);
+const html=await readFile(new URL('./index.html',import.meta.url),'utf8');
+const titles={'New':'New positions','Shortlisted':'Shortlisted positions','Urgent':'Urgent applications','In progress':'Applications in progress','Interviews':'Interviews in progress','All':'Positions in the database','Applied in total':'Sent applications, total','Interviews in total':'Interview invitations, total','Offers in total':'Offers received, total'};
+for(const [preset,title] of Object.entries(titles))assert(html.match(new RegExp('<button[^>]*data-status-preset="'+preset+'"[^>]*>'))?.[0].includes('title="'+title+'"'),preset);
+let savedView={layoutPreset:'Urgent',filters:{status:['New','Shortlisted'],star:['Urgent']},search:'saved search',updatedAt:1,presetDefaultsVersion:3};
+Object.assign(context,{fetch:async()=>({ok:true,json:async()=>savedView}),sessionStorage:{getItem:()=>null},PRESET_DEFAULTS_VERSION:3,viewState:()=>({filters})});
+vm.runInContext('let lastView,viewUpdatedAt;'+block('async function restoreViewState(', '// Coalesce render'),context);
+await context.restoreViewState();assert.deepEqual([...filters.status],['Shortlisted']);assert.equal($('search').value,'saved search');
+savedView={...savedView,layoutPreset:'Custom'};await context.restoreViewState();assert.deepEqual([...filters.status],['New','Shortlisted'],'Do not alter custom action/status filters');
+console.log('PASS: Urgent visibility/count/filter use only shortlisted entries; applying clears urgency; same-stage edits and exact preset hints are preserved.');

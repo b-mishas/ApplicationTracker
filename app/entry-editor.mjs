@@ -102,6 +102,8 @@ export function applyEntryChanges(job,changes,today,options){
   for(const key of stageKeys.slice(1))if(Object.hasOwn(changes,key))job[key]=changes[key];
  }
  for(const [key,value] of Object.entries(changes))if(!stageKeys.includes(key))job[key]=structuredClone(value);
+ // A simultaneous checkbox edit cannot retain urgency on a new application.
+ if(oldStatus!==effectiveStatus(job)&&job.status==='Applied')job.urgent=false;
  if(Object.hasOwn(changes,'countries'))job.country=job.countries.join(', ');
  if(!Object.hasOwn(changes,'applicationStatusText')&&(oldStatus!==effectiveStatus(job)||previous.applicationDate!==job.applicationDate||JSON.stringify(interviewDetails(previous))!==JSON.stringify(interviewDetails(job))))delete job.applicationStatusText;
  if(oldStatus!==effectiveStatus(job)&&job.status==='Dismissed')job.dismissedFromStatus=oldStatus;
