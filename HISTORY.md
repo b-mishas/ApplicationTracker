@@ -4,6 +4,13 @@
 
 --------------------
 
+## 2026-11-28 — Recovery selection checks narrowed; M7.2/M7.3 closed (Claude)[​](#5dpw)
+
+- Reviewed Codex's second-round fixes (f072e01). Two are kept unchanged: reviewed files no longer waive capture of recognizable finds, and `setup-reset --active-portals` reconciles portal membership through a journalled full replay.
+- The fail-closed selection check also validated folders that a later finish had already reconciled. One damaged old due.json made `--retry-for` exit 2 and finish-run refuse every later run. Validation now covers only the folders the retry carry still reads, plus the run being finished.
+- A due.json missing an employer or portal key now means none of that kind is due, as finish-run always read it, instead of being treated as damage.
+- 30/30 recovery scenarios and full `npm test` pass; the reference comparison is unchanged (3 MUST, 5 SHOULD failures). M7.4 rehearsal not run.
+
 ## 2026-11-28 — Hidden item IDs, plan review and shorter orchestration roadmap (Claude)[​](#ma9c)
 
 - Item IDs (JobTracker's item-ids skill, copied to `.claude/skills/item-ids` and `.agents/skills/item-ids`): every PLAN item and task, ROADMAP step and checklist item, orchestration milestone and HISTORY entry ends with a hidden link whose text is a zero-width space; number references in PLAN, ROADMAP, the orchestration roadmap, HANDOFF_AGENT and INTERFACE carry the target's ID. Rule in CLAUDE.md and AGENTS.md. Checked by script: visible text unchanged, 212 IDs each defined once, 39 references all defined, heading links resolve. Not yet looked at in the desktop Markdown viewer.

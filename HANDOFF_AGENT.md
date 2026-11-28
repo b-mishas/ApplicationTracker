@@ -1,38 +1,42 @@
 # Agent handoff
 
-Updated 2026-11-28T11:30Z — Claude.
+Updated 2026-11-28T11:44:15Z — Claude.
 
 Remaining work: [PLAN.md](PLAN.md); verified work: [HISTORY.md](HISTORY.md).
 
 ## Scope and checkout
 
-Main is at f072e01 (ledger port from JobTracker plus the M7 review follow-up), not pushed; remote and CI are unverified. Uncommitted documentation work from this session:
+Main tracks origin/main and is not pushed; remote and CI are unverified. Recent commits:
+- f072e01: the ledger port plus Codex's second-round recovery fixes, from another session.
+- d0d6468: hidden item IDs.
+- The commit that carries this snapshot: Claude's check of those fixes, plus the setup roadmap's move to [agent/orchestration/ROADMAP_SETUP.md](agent/orchestration/ROADMAP_SETUP.md) with its links. The move came from the item-ID session.
 
-- **Hidden item IDs adopted project-wide** (JobTracker's item-ids skill, copied to `.claude/skills/item-ids` and `.agents/skills/item-ids`). They are on PLAN items and tasks, ROADMAP steps and checklist items, orchestration milestones and HISTORY entries. Number references in PLAN, ROADMAP, the orchestration roadmap, this handoff and INTERFACE carry their targets' IDs, for example PLAN item 2[​](#h3z5). The rule is in CLAUDE.md and AGENTS.md. ROADMAP_SETUP.md and ORCHESTRATION_HISTORY.md have no IDs.
-- **Orchestration roadmap rewritten:**
-  - contents with ✅/⬜ for every milestone and checklist item;
-  - milestones as headings, each with a bold result and key details;
-  - milestones 14–16 added, where milestone 16[​](#hf3m) is proof in real runs;
-  - removed guidance moved to ORCHESTRATION_HISTORY.
-- **PLAN review:**
-  - Item 2 now covers only the re-rating rule; its finish half is done.
-  - The three finished M7 tasks left PLAN; the HISTORY entry "Setup recovery simplified (M7.1–M7.3)" records them.
+The untracked design/ folder was left alone. No personal data, task or live run was touched.
+
+## This change
+
+- app/finish-run.mjs:
+  - `previousRetry` validates due.json and due-selection.json only in folders after the newest valid finish record. Older folders were reconciled by that finish, so damage there no longer blocks every future finish.
+  - finishRun still validates its own due.json.
+  - A missing employer or portal key counts as none due.
+- app/test-recovery-outcomes.mjs: the regression now expects an old damaged file not to block, and covers a due list with a missing kind. The harness accepts that shape.
+- app/SETUP_WORKFLOW.md: the validation scope is described.
+- Setup roadmap: M7.2 and M7.3 checked with evidence; status and next action updated.
+- HISTORY and ORCHESTRATION_HISTORY have new entries.
+
+Codex's other two fixes were reviewed and kept unchanged: reviewed files cannot waive capture, and `--active-portals` reconciles portal membership.
 
 ## Verification
 
-Script checks pass (scripts in the session scratchpad, not in the repository):
-- visible text unchanged apart from intended edits;
-- 213 IDs, each defined once;
-- 39 references, all defined;
-- every heading link resolves.
-
-The template drift test passes. Not yet looked at in the desktop Markdown viewer.
+- 30/30 recovery scenarios and full `npm test` pass.
+- The reference comparison against 4931d22 is unchanged: 3 MUST and 5 SHOULD failures.
+- Fixture-only.
+- Not checked: whether alert services ever appear in coverage.sources, which `--active-portals` would drop from current coverage.
 
 ## Next action
 
-- Commit these documentation changes with the next substantive commit, or on request.
-- Codex review of f072e01.
-- One scheduled run that uses ledger.mjs, closing ROADMAP step 5[​](#n9uq).
-- Rebuild dist before any release.
+- Agree the model and spend cap, then run M7.4: an attended rehearsal of a fresh-chat interview resume and a stopped search with saved pending work. The proposal is Sonnet 5.5 and USD 5.
+- Then the M6 and M2–M5 acceptance rehearsals on both platforms, and the nontechnical-recipient trial.
+- One scheduled run that uses ledger.mjs closes ROADMAP step 5[​](#n9uq).
 
 No active operations.

@@ -299,7 +299,11 @@ export const reviewFixes=[
   await w.finish(b);w.expect('must',(await w.owed()).has('portal|Portal'),'repair recovers the original obligation');
   await w.check(b,'portal','Portal');await w.finish(b);w.expect('must',await w.status()==='complete','successful retry resolves repaired obligation');
   await w.put(`${w.runDir(a)}/due.json`,'{broken');
-  w.expect('must',await w.status()==='partial','a later valid finish cannot hide damaged earlier selection evidence');
+  w.expect('must',await w.status()==='complete','damage in a run a later finish already reconciled blocks nothing');
+  const c=await w.run('c');await w.put(`${w.runDir(c)}/due.json`,{portal:['Portal']});
+  w.expect('must',(await w.owed()).has('portal|Portal'),'a due list without an empty kind is read, not rejected');
+  await w.finish(c);w.expect('must',await w.exists(`${w.runDir(c)}/finish.json`),'a missing kind does not block finishing');
+  await w.check(c,'portal','Portal');await w.finish(c);
   await w.put(`${w.runDir(a)}/due.json`,{employer:[],portal:['Portal']});
   w.expect('must',await w.status()==='complete','restoring evidence removes the repair blocker');
  }],
@@ -381,7 +385,7 @@ export async function loadLib(base){
 export const currentOps={
  async select(w,id,sources){
   const file=`${w.runDir(id)}/due.json`,old=await w.exists(file)?await w.json(file):{employer:[],portal:[]};
-  await w.put(file,Object.fromEntries(['employer','portal'].map(k=>[k,[...new Set([...old[k],...sources[k]])]])));
+  await w.put(file,Object.fromEntries(['employer','portal'].map(k=>[k,[...new Set([...(old[k]||[]),...sources[k]])]])));
  },
  owed:(w,lib)=>w.retryKeys(lib.previousRetry(w.data,'run-9999').retry),
  async takeOver(w,orphan,target){

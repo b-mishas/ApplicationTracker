@@ -1,5 +1,9 @@
 # Orchestration implementation history
 
+## 2026-11-28 — Selection validation scoped to unreconciled folders
+
+Codex's fail-closed check of due.json and due-selection.json is right for folders after the newest valid finish record, because their selections are still owed through the retry carry. For older folders it caused a dead end and protected nothing: the later finish read them while they were valid, so later damage hides no work. previousRetry now validates only folders after that cutoff, and finishRun still validates its own due.json. A missing employer or portal key counts as none due, as finish-run always read it. Wrong types, extra keys and invalid JSON still refuse.
+
 Decisions, verification and limitations behind the [orchestration roadmap](ORCHESTRATION_ROADMAP.md); remaining work is in [PLAN.md](../../PLAN.md). Newest first.
 
 ## 2026-11-28 — Roadmap shortened; guidance moved here (Claude)
@@ -8,7 +12,7 @@ The roadmap was cut to state, invariants and a milestone checklist. Text removed
 - Rehearsal fixtures: use isolated rehearsal inventories and fictional profiles, never real application records. Include stale profiles, run-only exclusions, changed pagination, a 31-day-old unresolved vacancy with its referenced payload, and user-owned fields in relevant tests. Measure token savings before claiming them.
 - Real-run observation: note what `--open` lists at start and finish, whether Not done agrees, and the cost against earlier runs. Revisit parts of the retired full helper (92e1d73) only for failures it would have prevented, for example a listing gone before a resume, leaving saved extracts as the only copy.
 - Cost comparisons: real runs are Claude desktop scheduled tasks or Codex automations, not the CLI. Rehearsal costs compare arms, but absolute costs and cache pricing differ in real runs.
-- Setup recovery: simplified under ROADMAP_SETUP.md M7 (checkpoints, retry chain and takeover instead of scope reconstruction, selection journals and orphan verification). The attended rehearsal M7.4 is tracked there; it does not replace the ordinary-run observations here.
+- Setup recovery: simplified under [ROADMAP_SETUP.md](ROADMAP_SETUP.md) M7 (checkpoints, retry chain and takeover instead of scope reconstruction, selection journals and orphan verification). The attended rehearsal M7.4 is tracked there; it does not replace the ordinary-run observations here.
 - Where details live: ledger fields and the capture and evidence procedures are in ROUTINE_PROMPT.md, and script behaviour is in each script's header and tests. Verify validation against the scripts and the batch schema; this history explains decisions, not field contracts.
 
 ## 2026-11-28 — Ledger script from JobTracker's real runs (Claude)

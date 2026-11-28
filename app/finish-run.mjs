@@ -147,7 +147,8 @@ function sourceSelections(file) {
       if (!d || !Array.isArray(d.sources) || !d.sources.every(source)) throw Error('expected a sources array of employer/portal names');
       return d.sources.map(s => [s.kind, s.source]);
     }
-    if (!d || Array.isArray(d) || Object.keys(d).some(k => !['employer', 'portal'].includes(k)) || !['employer', 'portal'].every(k => Array.isArray(d[k]) && d[k].every(s => typeof s === 'string' && !!s.trim()))) throw Error('expected employer and portal arrays of names');
+    // A missing kind means none due, as finish-run always read it; only wrong types or extra keys are damage.
+    if (!d || typeof d !== 'object' || Array.isArray(d) || Object.keys(d).some(k => !['employer', 'portal'].includes(k)) || !Object.values(d).every(names => Array.isArray(names) && names.every(s => typeof s === 'string' && !!s.trim()))) throw Error('expected employer and portal arrays of names');
     return Object.entries(d).flatMap(([kind, names]) => names.map(name => [kind, name]));
   } catch (error) {
     throw Error(`Source selections cannot be read from ${file}: ${error.message}. Restore or reconstruct this file from retained run evidence before finishing; do not delete it or substitute an empty list.`);
@@ -170,9 +171,10 @@ export function previousRetry(root, runId) {
   const target = runId ? {...info(runId), finish: null} : null;
   const all = fs.existsSync(runs) ? fs.readdirSync(runs).filter(n => n !== runId && fs.statSync(path.join(runs, n)).isDirectory()).map(info) : [];
   const earlier = all.filter(r => !target || order(r, target) < 0).sort(order);
-  // Validate before choosing a finish cutoff, so a later finished run cannot hide damaged evidence.
-  for (const r of earlier) r.selections = ['due.json', 'due-selection.json'].map(f => path.join(r.folder, f)).filter(fs.existsSync).flatMap(sourceSelections);
   const fromIndex = earlier.findLastIndex(r => r.finish), from = earlier[fromIndex] || null;
+  // Validate only the folders the carry still reads. Earlier ones were reconciled by that finish, which read them while
+  // they were valid, so later damage there hides no owed work and must not block every future finish.
+  earlier.forEach((r, index) => { if (index > fromIndex && !r.finish) r.selections = ['due.json', 'due-selection.json'].map(f => path.join(r.folder, f)).filter(fs.existsSync).flatMap(sourceSelections); });
   const owed = new Map(), outcome = new Map(), at = e => Date.parse(e.at) || 0;
   for (const item of from ? from.finish.retry : []) owed.set(keyOf(item) || item, {item, index: fromIndex});
   earlier.forEach((r, index) => {
