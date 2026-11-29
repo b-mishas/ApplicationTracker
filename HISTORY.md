@@ -4,6 +4,11 @@
 
 --------------------
 
+## 2026-11-29 — Hide Actions in Applied and Interviews defaults[​](#6wtd)
+
+- Ported JobTracker 2fb9b404486a6ff036551eeb95f25449903fb734: Applied and Interviews omit Actions by default; Columns can enable it and Reset restores the preset default. Version 4 upgrades exact former default selections once, preserving custom selections, widths, order and sorting. No inventory/schema change or live migration.
+- Column-layout, Interviews, urgency, view-model, responsive scheduler and wrapper/API checks passed. Disposable Chrome verified both presets, explicit Actions across reload, Reset, unchanged Shortlisted defaults and v3 reload preserving search/manual width at desktop and narrow viewports; screenshot inspected, no browser exceptions. Test processes/fixtures cleaned. Firefox/physical-device acceptance untested; no ZIP or live installation changed.
+
 ## 2026-11-28 — Ledger refuses findings needing repair and sameAs cycles (Claude)[​](#sd96)
 
 - Codex found two P1 defects in app/ledger.mjs. `add` skipped a find without a source but still listed its file in run-completion.json `inputs` and exited 0, so a resume could skip the vacancy. `set` refused only a line naming itself, so A sameAs B plus B sameAs A hid both vacancies from `--open`.

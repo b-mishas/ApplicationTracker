@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {COLUMN_WIDTHS,PRESET_COLUMNS,defaultColumnLayout,PRESET_DEFAULTS_VERSION,upgradePresetLayouts,fitColumnWidths,clampColumnWidth,validColumnWidths} from './column-layout.mjs';
 const standard=['fit','company','group','title','star','country','city','workMode','status'];
 const applied=standard.filter(key=>key!=='star').concat('applicationDate');
-const expected={Shortlisted:[...standard,'postedDate'],New:[...standard,'firstSeen'],Urgent:[...standard,'postedDate'],'In progress':[...standard,'applicationDate'],Interviews:[...standard,'applicationDate','lastInterview'],All:standard,'Applied in total':applied,'Interviews in total':[...applied,'lastInterview'],'Offers in total':[...applied,'lastInterview']};
+const expected={Shortlisted:[...standard,'postedDate'],New:[...standard,'firstSeen'],Urgent:[...standard,'postedDate'],'In progress':[...applied],Interviews:[...applied,'lastInterview'],All:standard,'Applied in total':applied,'Interviews in total':[...applied,'lastInterview'],'Offers in total':[...applied,'lastInterview']};
 for(const [preset,columns] of Object.entries(expected)){
  const layout=defaultColumnLayout(preset);
  assert.deepEqual(layout.columns,columns,preset);
@@ -31,13 +31,24 @@ console.log('PASS: old Shortlisted layouts upgrade once, preserve other settings
 const oldApplied={...defaultColumnLayout('In progress'),columns:[...applied],widths:{company:220}};
 const versionOne={Shortlisted:{...deliberatelyHidden.Shortlisted},'In progress':oldApplied,'Applied in total':defaultColumnLayout('Applied in total')};
 const versionTwo=upgradePresetLayouts(versionOne,1);
-assert.deepEqual(versionTwo['In progress'].columns,[...standard,'applicationDate']);
+assert.deepEqual(versionTwo['In progress'].columns,applied);
 assert.deepEqual(versionTwo['In progress'].widths,{company:220});
 assert.equal(versionTwo['In progress'].sort,'applicationDate');
 assert.equal(versionTwo.Shortlisted,versionOne.Shortlisted,'Do not repeat the earlier Posted migration');
 assert.equal(versionTwo['Applied in total'],versionOne['Applied in total']);
 const hiddenAgain={'In progress':oldApplied};assert.equal(upgradePresetLayouts(hiddenAgain,2),hiddenAgain);
-console.log('PASS: Applied retains Actions, upgrades old saved layouts once and leaves Applications sent and prior manual choices unchanged.');
+console.log('PASS: Applied defaults hide Actions and preserve other saved settings.');
+
+for(const preset of ['In progress','Interviews']){
+ const old={...defaultColumnLayout(preset),columns:[...standard,'applicationDate',...(preset==='Interviews'?['lastInterview']:[])],widths:{company:220},sort:'company',direction:1};
+ const updated=upgradePresetLayouts({[preset]:old},3)[preset];
+ assert(!updated.columns.includes('star'));assert.deepEqual(updated.widths,old.widths);assert.deepEqual(updated.order,old.order);assert.equal(updated.sort,'company');
+ const custom={...old,columns:old.columns.filter(key=>key!=='city')};
+ assert.equal(upgradePresetLayouts({[preset]:custom},3)[preset],custom);
+ const later={[preset]:old};assert.equal(upgradePresetLayouts(later,4),later);
+ assert(old.columns.includes('star'),'Saved input is not mutated');
+}
+console.log('PASS: Applied and Interviews upgrade former default columns once while preserving custom selections and later Actions choices.');
 
 for(const preset of ['All','Applied in total','Interviews in total','Offers in total']){
  assert.equal(defaultColumnLayout(preset).sort,'applicationDate');assert.equal(defaultColumnLayout(preset).direction,-1);

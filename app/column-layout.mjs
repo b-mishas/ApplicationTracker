@@ -16,8 +16,8 @@ export const PRESET_COLUMNS={
  Shortlisted:[...standardColumns,'postedDate'],
  New:[...standardColumns,'firstSeen'],
  Urgent:[...standardColumns,'postedDate'],
- 'In progress':[...standardColumns,'applicationDate'],
- Interviews:[...standardColumns,'applicationDate','lastInterview'],
+ 'In progress':[...applicationColumns],
+ Interviews:[...applicationColumns,'lastInterview'],
  All:[...standardColumns],
  'Applied in total':[...applicationColumns],
  'Interviews in total':[...applicationColumns,'lastInterview'],
@@ -31,7 +31,7 @@ export function defaultColumnLayout(preset){
 }
 
 // Upgrade previously saved defaults once, while respecting later user customizations.
-export const PRESET_DEFAULTS_VERSION=3;
+export const PRESET_DEFAULTS_VERSION=4;
 export function upgradePresetLayouts(layouts,version=0){
  if(version>=PRESET_DEFAULTS_VERSION)return layouts;
  const upgraded={...layouts};let changed=false;
@@ -48,6 +48,14 @@ export function upgradePresetLayouts(layouts,version=0){
  if(version<3)for(const preset of dateSortedPresets.filter(name=>name!=='In progress')){
   const layout=upgraded[preset];
   if(layout?.sort==='star'&&layout.direction===-1){upgraded[preset]={...layout,sort:'applicationDate',direction:-1};changed=true;}
+ }
+ if(version<4)for(const preset of ['In progress','Interviews']){
+  const layout=upgraded[preset];
+  const formerColumns=[...standardColumns,'applicationDate',...(preset==='Interviews'?['lastInterview']:[])];
+  // Only replace former defaults; keep custom column selections intact.
+  if(layout&&layout.columns.length===formerColumns.length&&layout.columns.every((key,index)=>key===formerColumns[index])){
+   upgraded[preset]={...layout,columns:layout.columns.filter(key=>key!=='star')};changed=true;
+  }
  }
  return changed?upgraded:layouts;
 }

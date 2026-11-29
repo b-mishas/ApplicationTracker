@@ -1,19 +1,19 @@
 # Wrapper handoff
 
-Updated 2026-11-28T17:58:13.548Z — Codex.
+Updated 2026-11-29T18:31:19.125Z — Codex.
 
 ## Scope and checkout
 
-User authorized ports of JobTracker 6baec4d16f086db42da0515f4da44f314de5591c and 0e003d740dcbac466f769453670f642ffccd3840 as two commits. Destination main; first port committed as 2ec8d92. This checkpoint accompanies the urgency commit. Starting HEAD and locally recorded origin/main were 3d04a8d; no fetch/push. Remote/CI unverified. Preserve the separate HANDOFF_AGENT.md edit and untracked design/.
+Port JobTracker 2fb9b404486a6ff036551eeb95f25449903fb734 and commit here, as requested. Destination main; pre-commit HEAD 27cf627, upstream origin/main. Remote/CI not checked; no push requested. Preserve existing agent work in HANDOFF_AGENT.md, HISTORY.md, INTERFACE_FOR_TRACKER.md, routine/templates, capture-check/tests, orchestration history and Gmail guides, plus untracked FROM_JOBTRACKER_2026-11-29.md and design/. Only this port's HISTORY entry is staged.
 
-## Completed ports
+## Implemented
 
-Responsive column shrinking/minimums, compact labels, exact pixels/gutter and sidebar caching already existed because the source port derives from our c00e12d. Added missing table frame batching, unchanged-width write avoidance and sidebar-count/visibility/font notifications; app/test-responsive-layout.mjs covers the scheduler. Retained our rail, pinning/manual density and portable paths/settings/exports; no source metadata copied.
+Applied (internal In progress) and Interviews now omit Actions in shared defaults; Reset uses those defaults. Columns can still enable Actions. Preset-default version 4 upgrades only exact former default selections, leaving custom columns, widths, ordering and sorting unchanged. Later explicit Actions selections survive reload. No inventory/schema change or live migration. Changed app/column-layout.mjs, its focused tests and app/README.md, with this checkpoint and the scoped history entry. Source handoff/personal settings were not copied.
 
-Urgent now means flagged Shortlisted only, hidden at zero; sidebar cache tracks visibility. Exact old named Urgent views upgrade while preserving custom filters, search and layouts. Entering Applied clears urgency through shared status logic and full Edit, overriding a simultaneous checkbox. Same-stage edits preserve flags; Undo restores previous values. Nine preset hints and three rail hints match. Added urgency regressions and docs; no new fields, importer change, bulk reset or migration. Source SHAs/omissions are in HISTORY.md.
+Earlier responsive batching, compact labels, collapsible rail/pinning/manual density and Shortlisted urgency rules remain intact. Prior starter rename/guide and source-link types are committed; dist remains older. Mac/downloaded-Windows acceptance, release audit and installed optional-source-type prompt regeneration remain separate.
 
 ## Verification and next action
 
-Affected scheduler/cache, columns, model, urgency/Interviews, editor UI/full editor and wrapper/API suites passed. Disposable Chrome at 580–1800 px and emulated scale 1.25 checked labels, pinned/full navigation, saved keyboard widths and drafts. Urgency browser checks covered saved-view reload with search/manual width, counts/filter/hiding, normal/full Edit applying, conflicting checkbox, Undo and hints. Screenshots inspected; no browser exceptions. Test fixtures/server/browser removed. Firefox, physical scaled-display jitter, touch and recipient acceptance remain untested.
+Column-layout, Interviews, urgency, view-model, responsive scheduler and wrapper/API checks passed. Disposable Chrome at 1440/1000 CSS px, emulated scale 1.25, checked preset defaults, explicit Actions and reload, Reset, unchanged Shortlisted defaults and old v3 active-view upgrade preserving search and a manual Company width. Screenshot inspected; no browser exceptions. The initial browser harness checked the old document too early after reload; corrected navigation waiting passed. Test processes and fixture directory cleaned. Firefox, physical devices and recipient acceptance remain untested.
 
-Earlier starter rename/guide is committed in 7bb16e6; dist predates it. Mac/downloaded-Windows acceptance and release audit remain open. Installed optional-source-type prompt regeneration remains separate. No live inventory/settings, running installation or ZIP changed. No active operations. Finish the second authorized commit, then user review; push/build require separate requests.
+No live inventory/settings, running installation or ZIP changed. No active operations. Finish the authorized scoped commit; next action is user review after page reload. Push/build need separate requests.
