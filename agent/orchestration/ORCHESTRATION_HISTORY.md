@@ -6,6 +6,16 @@ Codex's fail-closed check of due.json and due-selection.json is right for folder
 
 Decisions, verification and limitations behind the [orchestration roadmap](ORCHESTRATION_ROADMAP.md); remaining work is in [PLAN.md](../../PLAN.md). Newest first.
 
+## 2026-11-29 — Capture hints and ledger states from JobTracker's LinkedIn pilot (Claude)
+
+Evidence: JobTracker's LinkedIn pilot (29 Nov) labelled four tracked vacancies `new` (company written as "Octapharma Germany", an acronym in brackets, a shortened title, a link stored only among a record's further sources), and saved unread relevant-looking finds as excluded, which would have carried them into `dropped`.
+- Decision: further source links and looser names only ever give `similar`. A further link may have been attached as "likely the same vacancy", so it must not skip reading (`known`) or close an assessed find in `--open`. Two titles that both lose a bracketed ending stay apart (different requisition numbers in brackets).
+- The country list for closing country names is generic European plus uk/usa; a multi-word country ("United Kingdom") is not stripped.
+- Ledger rules in the routine: unread because of a limit stays pending with the cause; excluded needs a reason naming the mismatch.
+- Own evidence (note §5): JobTracker's Switzerland pilot excluded agency listings as "copies" of postings read, on similar title and city alone; its Germany pilot found 2 of 5 additions only by reading beyond title-fit 3+. The routine now excludes only on the find's own title or posting text, allows `duplicate`/`sameAs` only on vacancy-specific evidence, the same requisition or reference ID or the same posting details (otherwise pending or uncertain); a shared client or recruiter contact alone is not enough, since one can stand for several openings (Codex review), and states that title-fit 3+ orders reading, not a cutoff. Prompt-only; no script check.
+- Alert mails: announced counts may come from the body; LinkedIn's six-job truncation is reported per mail (`truncated` in the alerts evidence line), not re-read. Codex review: "never complete" left the status open, and a fixture showed `partial` would retry a mail that re-reading cannot recover. Decision: mail processing and service limits are separate; a truncated mail is processed (alerts line `checked`), never retried, does not hold the checkpoint back, and finish-run.mjs copies it to `truncatedMails`, outside `retry`, for the Coverage line.
+- Verified: test-capture-check.mjs (new scenario fails against the previous script), full npm test. Not verified in a live run.
+
 ## 2026-11-28 — Roadmap shortened; guidance moved here (Claude)
 
 The roadmap was cut to state, invariants and a milestone checklist. Text removed from it that still applies:

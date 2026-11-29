@@ -46,7 +46,8 @@ put('refresh-1.jsonl', [
 // Evidence order. Undated (older runs): a subagent's partial, then the lead's retry: the order is not established, so
 // the source counts as partial and is retried, never as checked.
 put('evidence-companies-A.jsonl', [{source: 'Selexis', kind: 'employer', status: 'partial'}, {source: 'Zifo', kind: 'employer', status: 'checked'}]);
-put('source-evidence.jsonl', [{source: 'Gmail job-alerts', kind: 'alerts', status: 'checked'}, {source: 'Selexis', kind: 'employer', status: 'checked'},
+// A LinkedIn mail showing six of 16 jobs: processed (checked), its gap reported, never retried (Codex review 29 Nov).
+put('source-evidence.jsonl', [{source: 'Gmail job-alerts', kind: 'alerts', status: 'checked', truncated: [{mailId: 'm16', announced: 16, shown: 6}]}, {source: 'Selexis', kind: 'employer', status: 'checked'},
   // Timestamped: a check that later failed for real stays failed, whatever the file order; offsets compare as instants.
   {source: 'Merus', kind: 'employer', status: 'checked', at: '2026-11-27T18:20:00+01:00'},
   // Mixed: an undated successful retry cannot be placed against a dated failure: flagged, not silently overridden.
@@ -75,6 +76,8 @@ assert.deepEqual(first.due, {employer: 5, portal: 1});
 assert.deepEqual(first.sources, {employer: {partial: 3, checked: 1, failed: 1, deferred: 1}, alerts: {checked: 1}});
 assert.equal(first.evidence.find(e => e.source === 'Lonza').attempts.length, 2);
 assert.deepEqual(first.diagnostics, ['employer Board script: deferred']);
+assert.deepEqual(first.truncatedMails, [{source: 'Gmail job-alerts', mailId: 'm16', announced: 16, shown: 6}]);
+assert.ok(!first.retry.some(r => r.startsWith('alerts ')));
 assert.deepEqual(first.withoutError, ['employer Evitria: partial']);
 // Order of source lines follows file write times; compare as a set.
 assert.deepEqual([...first.retry].sort(), [

@@ -16,7 +16,10 @@ Alerts that arrive in another mailbox (e.g. Outlook, Yahoo): set up automatic fo
 ## 3. Create the alerts
 Use the titles from profile §2 and the countries from §4.
 
-**LinkedIn:** Jobs → search with keywords and a location → turn on *Set alert* → frequency *Daily*, notification by *email*. One alert per keyword group and country works best. Check your list under *Job alert settings*.
+**LinkedIn:** Jobs → search with keywords and a location → turn on *Set alert* → frequency *Daily*, notification by *email*. Check your list under *Job alert settings*. Three limits, observed in November 2026, shape how you set them up:
+- **Six jobs per mail.** An alert email shows at most six jobs, even when it says "16 new jobs match your preferences". The rest never reach the agent, which reports the gap. Narrow alerts that rarely exceed six new jobs a day lose nothing.
+- **20 alerts per account.** Spend them on the title families and countries that matter most.
+- **Plain words, not operators.** LinkedIn's AI job search does not reliably apply Boolean operators: `LIMS NOT consultant` still returns "Consultant" titles. Use short plain phrases ("lab data manager", "LIMS specialist") instead of AND/OR/NOT strings.
 
 **Other portals** (StepStone, jobs.ch, Indeed, Xing, academic job boards …): log in, run your search, save it as an email alert, daily.
 

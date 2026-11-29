@@ -7,7 +7,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {createHash} from 'node:crypto';
-import {strongKeys, normCompany, normTitle} from './import-discoveries.mjs';
+import {strongKeys, urlIdentity, normCompany, normTitle} from './import-discoveries.mjs';
 
 const parse = raw => JSON.parse(raw.replace(/^﻿/, ''));
 const optional = file => fs.existsSync(file) ? parse(fs.readFileSync(file, 'utf8')) : {};
@@ -23,29 +23,58 @@ const titleVariants = (title, place) => {
   const trimmed = city && raw.toLowerCase().endsWith(', ' + city.toLowerCase()) ? raw.slice(0, -(city.length + 2)) : raw;
   return [...new Set([normTitle(raw), normTitle(trimmed)])];
 };
+// For `similar` only: the title also without a bracketed ending ("… (Core Facility)"). Two titles that both need this
+// stay apart, since their brackets differ (two requisition numbers).
+const nameTitles = (title, place) => {
+  const full = titleVariants(title, place).map(key => ({key, base: false}));
+  const base = normTitle(String(title || '').replace(/(\s*\([^()]*\))+\s*$/, ''));
+  return base && !full.some(v => v.key === base) ? [...full, {key: base, base: true}] : full;
+};
 const companyWords = s => String(s || '').toLowerCase().replace(/\b(gmbh|ag|se|kg|inc|ltd|limited|bv|nv|sa|sl|plc|co|llc|the)\b/g, ' ').split(/[^\p{L}\p{N}]+/u).filter(Boolean);
-const companyOf = name => ({norm: normCompany(name), words: companyWords(name)});
-const sameCompany = (a, b) => {
-  if (a.norm === b.norm) return true;
-  const [short, long] = a.words.length <= b.words.length ? [a.words, b.words] : [b.words, a.words];
+const companyOf = name => ({name, norm: normCompany(name), words: companyWords(name)});
+const startsWith = (a, b) => {
+  const [short, long] = a.length <= b.length ? [a, b] : [b, a];
   return short.length > 0 && short.length < long.length && short.join('').length >= 4 && short.every((w, i) => w === long[i]);
+};
+const sameCompany = (a, b) => a.norm === b.norm || startsWith(a.words, b.words);
+// A looser resemblance, only ever a hint for review (`similar`), never proof that two finds are one vacancy: "gGmbH",
+// a closing country name, or the acronym a name gives in brackets ("Heidelberg Institute for Theoretical Studies (HITS)").
+const COUNTRY = new Set('germany deutschland austria switzerland schweiz netherlands nederland belgium spain france italy poland sweden denmark ireland portugal uk usa'.split(' '));
+const looseName = name => {
+  const words = companyWords(String(name || '').replace(/\bggmbh\b/gi, ' '));
+  while (words.length > 1 && COUNTRY.has(words.at(-1))) words.pop();
+  return {words, joined: words.join(''), acronym: String(name || '').match(/\(\s*([A-Z]{3,})\s*\)/)?.[1].toLowerCase()};
+};
+const alikeCompany = (a, b) => {
+  if (sameCompany(a, b)) return true;
+  const x = looseName(a.name), y = looseName(b.name);
+  return (x.joined && x.joined === y.joined) || x.acronym === y.joined || y.acronym === x.joined || startsWith(x.words, y.words);
 };
 // Place words for location overlap: city names with local spellings unified, countries and work-mode words dropped,
 // so "Wien, AT" meets "Vienna, Austria" and "Frankfurt am Main" meets "Darmstadt / Frankfurt region".
 const PLACE_ALIAS = {wien: 'vienna', munchen: 'munich', koln: 'cologne', geneve: 'geneva', genf: 'geneva', lisboa: 'lisbon', bruxelles: 'brussels', brussel: 'brussels', antwerpen: 'antwerp', gent: 'ghent'};
 const PLACE_STOP = new Set('germany deutschland austria osterreich switzerland schweiz suisse netherlands nederland belgium belgique spain espana united kingdom aut deu che nld bel esp gbr region remote hybrid site onsite city area and oder the main office home greater canton kanton'.split(' '));
 const placeWords = s => new Set(String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().split(/[^a-z]+/).filter(w => w.length >= 3 && !PLACE_STOP.has(w)).map(w => PLACE_ALIAS[w] || w));
+// A record's further source links that can identify a vacancy: a LinkedIn or Indeed job, or a link marked as a posting
+// (other unmarked links may be search or list pages). A record can hold a link attached as only "likely the same
+// vacancy", so these are a hint for review, not proof.
+const sourceKeys = entry => (entry.sources || []).flatMap(s => {
+  const id = s.linkType === 'search' ? null : urlIdentity(s.url);
+  return id && (id.provider || s.linkType === 'posting') ? [id.key] : [];
+});
+const newIndex = () => ({strong: new Map(), loose: new Map(), further: new Map(), byTitle: new Map()});
 function addEntry(index, entry, hit) {
   for (const key of strongKeys({...entry, linkType: entry.linkType || 'posting'}).keys) {
     index.strong.set(key + '@' + normCompany(entry.company), hit);
     index.loose.set(key, [...(index.loose.get(key) || []), {company: companyOf(entry.company), tenant: tenantOf(entry.url), hit}]);
   }
+  for (const key of sourceKeys(entry)) if (!index.further.has(key)) index.further.set(key, hit);
   const where = [entry.locationRaw, entry.city].join(' ');
   const item = {company: companyOf(entry.company), place: squash(where), places: placeWords(where), hit};
-  for (const title of titleVariants(entry.title, entry.city || entry.locationRaw)) index.byTitle.set(title, [...(index.byTitle.get(title) || []), item]);
+  for (const {key, base} of nameTitles(entry.title, entry.city || entry.locationRaw)) index.byTitle.set(key, [...(index.byTitle.get(key) || []), {...item, base}]);
 }
 function matchIndex(entries, label) {
-  const index = {strong: new Map(), loose: new Map(), byTitle: new Map()};
+  const index = newIndex();
   for (const entry of entries) addEntry(index, entry, label(entry));
   return index;
 }
@@ -71,14 +100,15 @@ const strongMatch = (index, d) => {
 // What strongMatch leaves out but deserves a look: the same URL under another employer, or a job ID under a variant of
 // the name or another tenant of the same employer.
 const hintMatch = (index, d) => findKeys(d).flatMap(key => (index.loose.get(key) || []).map(x => urlLike(key) || sameCompany(x.company, companyOf(d.company)) ? x.hit : null)).find(Boolean) || null;
-// Same company and title (variants above); locations must overlap (substring or a shared place word) unless either side
+// Same or alike company and title (variants above); locations must overlap (substring or a shared place word) unless either side
 // has none (dropped entries store none).
 const nameMatch = (index, d) => {
   const location = squash(d.location), places = placeWords(d.location), company = companyOf(d.company);
-  const items = titleVariants(d.title, d.location).flatMap(title => index.byTitle.get(title) || []);
+  const items = nameTitles(d.title, d.location).flatMap(({key, base}) => (index.byTitle.get(key) || []).filter(item => !(base && item.base)));
   const overlap = ({place, places: p}) => d.location === 'Unknown' || !place || place.includes(location) || location.includes(place) || [...places].some(w => p.has(w));
-  return items.find(item => sameCompany(item.company, company) && overlap(item))?.hit || null;
+  return items.find(item => alikeCompany(item.company, company) && overlap(item))?.hit || null;
 };
+const furtherMatch = (index, d) => findKeys(d).map(key => index.further.get(key)).find(Boolean) || null;
 
 // Accepts JSONL, a JSON array, {candidates: [...]}, or ledger lines whose find sits in `discovery`.
 export function rowsOf(file) {
@@ -110,15 +140,18 @@ const inventory = root => matchIndex(optional(path.join(root, 'jobs.json')).jobs
 export function classify(root, rows, seenRows = []) {
   const stored = inventory(root);
   const dropped = matchIndex(optional(path.join(root, 'reports', 'coverage.json')).dropped || [], e => `dropped: ${e.reason}`);
-  const run = {strong: new Map(), loose: new Map(), byTitle: new Map()};
+  const run = newIndex();
   const runHit = (text, where) => ({...where, text, toString: () => text});
   seenRows.map(findOf).forEach((d, i) => { if (d.company && d.title) addEntry(run, asEntry(d), runHit(`ledger: ${line(d)}`, {ledger: i})); });
   return rows.map(findOf).map((d, i) => {
     if (!d.company || !d.title) return {kind: 'invalid', d};
     const known = strongMatch(stored, d) || strongMatch(dropped, d), repeat = !known && strongMatch(run, d);
-    const similar = known || repeat ? null : nameMatch(stored, d) || nameMatch(dropped, d) || nameMatch(run, d);
-    const hint = known || repeat || similar ? null : hintMatch(stored, d) || hintMatch(dropped, d);
+    // A shared further source link says more than a name resemblance, so it is reported first.
+    const further = known || repeat ? null : furtherMatch(stored, d);
+    const similar = known || repeat || further ? null : nameMatch(stored, d) || nameMatch(dropped, d) || nameMatch(run, d);
+    const hint = known || repeat || further || similar ? null : hintMatch(stored, d) || hintMatch(dropped, d);
     const result = known ? {kind: 'known', d, hit: known} : repeat ? {kind: 'repeat', d, hit: repeat}
+      : further ? {kind: 'similar', d, hit: further, note: ' (link among that record’s further sources)'}
       : similar ? {kind: 'similar', d, hit: similar} : hint ? {kind: 'similar', d, hit: hint, note: ' (same URL or job ID, other company label or tenant)'}
       : {kind: 'new', d};
     addEntry(run, asEntry(d), runHit(`this call: ${line(d)}`, {call: i}));

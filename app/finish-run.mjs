@@ -129,6 +129,8 @@ export function finishRun(root, runId, today = new Date().toISOString().slice(0,
     // Sources left partial or failed without an observed error: the lead retries each once before the summary.
     withoutError: notChecked.filter(isSource).filter(e => !String(e.error || '').trim()).map(line),
     due: due ? {employer: (due.employer || []).length, portal: (due.portal || []).length} : null,
+    // Alert mails showing fewer jobs than announced: a limit of the service, reported but never retried (re-reading cannot recover them).
+    truncatedMails: [...evidence.values()].filter(e => e.kind === 'alerts' && Array.isArray(e.truncated)).flatMap(e => e.truncated.map(t => ({source: e.source, ...t}))),
     sources, evidence: [...evidence.values()], retry, diagnostics,
   };
   writeJson(path.join(folder, 'finish.json'), report);

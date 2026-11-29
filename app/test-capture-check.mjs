@@ -272,6 +272,46 @@ try {
   assert.deepEqual(open(importRoot).slice(1).map(l => l.split(' | ').slice(0, 2).join(' | ')), ['open | assessed, not imported']);
   setRoot(importRoot, [stored1, {id: 'c2', status: 'New', company: 'Corvid', title: 'Plant Engineer', locationRaw: 'Visp', url: ten2.url, linkType: 'posting', provider: 'workday', providerJobId: 'R0777'}]);
   assert.deepEqual(open(importRoot).slice(1), ['open: none']);
+  // Looser names and a record's further source links only ever make a find similar, never known (JobTracker c3b7867:
+  // four tracked vacancies came back as new).
+  const looseRoot = ledgerRoot('loose', {'run-202611290900-ls01': []});
+  setRoot(looseRoot, [
+    {id: 'l1', status: 'Shortlisted', company: 'Halvard Lab', title: 'Scientific Officer (Protein Core Facility)', city: 'Graz'},
+    {id: 'l2', status: 'Dismissed', company: 'Ostrava Pharma GmbH', title: 'Automation Expert (m/f/d)', city: 'Linz'},
+    {id: 'l3', status: 'Dismissed', company: 'KTS gGmbH', title: 'Group Leader Data Science', city: 'Bonn'},
+    {id: 'l4', status: 'Dismissed', company: 'Brennor (agency postings)', title: 'Digital Lab Specialist', city: 'Ulm', sources: [
+      {label: 'alert', url: 'https://www.linkedin.com/jobs/view/4491177991/'},
+      {label: 'alert', url: 'https://agency.test/jobs/list'},
+      {label: 'search', url: 'https://www.linkedin.com/jobs/search-results/?currentJobId=4400000001', linkType: 'search'},
+      {label: 'board', url: 'https://board.test/jobs/55', linkType: 'posting'},
+    ]},
+  ]);
+  const looseFinds = [
+    {company: 'Halvard Lab', title: 'Scientific Officer', location: 'Graz'},
+    {company: 'Ostrava Pharma Germany', title: 'Automation Expert (m/f/d)', location: 'Linz'},
+    {company: 'Kessel Theory Studies (KTS)', title: 'Group Leader Data Science', location: 'Bonn'},
+    {company: 'Agency Group', title: 'Process Manager Digital Lab', location: 'Ulm', url: 'https://www.linkedin.com/jobs/view/4491177991/'},
+    {company: 'Brennor', title: 'Lab Process Manager', location: 'Ulm', url: 'https://www.linkedin.com/jobs/view/4491177991/'},
+    {company: 'Brennor', title: 'Lab Coordinator', location: 'Ulm', url: 'https://board.test/jobs/55'},
+    // Search links and unmarked non-LinkedIn source links identify no vacancy.
+    {company: 'Brennor', title: 'Lab Planner', location: 'Ulm', url: 'https://agency.test/jobs/list'},
+    {company: 'Brennor', title: 'Lab Analyst', location: 'Ulm', url: 'https://www.linkedin.com/jobs/view/4400000001/'},
+  ];
+  const loose = check(looseRoot, [jsonl('loose.jsonl', looseFinds)]);
+  assert.deepEqual(loose.map(kind), ['similar', 'similar', 'similar', 'similar', 'similar', 'similar', 'new', 'new']);
+  assert.match(loose[4], /≈ l4 \(Dismissed\) \(link among that record’s further sources\)$/);
+  // Nor does a further source prove an import: an assessed find held only there stays open.
+  fs.writeFileSync(path.join(looseRoot, 'reports', 'runs', 'run-202611290900-ls01', 'run-ledger.jsonl'), JSON.stringify({...looseFinds[4], state: 'assessed', fit: 3}) + '\n');
+  assert.match(open(looseRoot)[1], /^open \| assessed, not imported \|/);
+  // A looser company name never makes a shared link certain, and two bracketed endings keep two titles apart.
+  setRoot(looseRoot, [
+    {id: 'm1', status: 'New', company: 'Nordhafen University', title: 'Research Associate (Praedoc) (970)', city: 'Kiel'},
+    {id: 'm2', status: 'New', company: 'KTS gGmbH', title: 'Group Leader', city: 'Bonn', url: 'https://kts.test/jobs/1', linkType: 'posting'},
+  ]);
+  assert.deepEqual(check(looseRoot, [jsonl('strict.jsonl', [
+    {company: 'Nordhafen University', title: 'Research Associate (Postdoc) (DM-965)', location: 'Kiel'},
+    {company: 'Kessel Theory Studies (KTS)', title: 'Another Title', location: 'Bonn', url: 'https://kts.test/jobs/1'},
+  ])]).map(kind), ['new', 'similar']);
   console.log('capture-check: all scenarios passed');
 } finally {
   fs.rmSync(directory, {recursive: true, force: true});
