@@ -151,7 +151,10 @@ export async function inspectSetup(root,state,{progress=true}={}){
  // Mounted scheduled environments may expose ROOT under another path; installation identity must survive that mapping.
  // model only when recorded, so tasks saved before it keep their approval fingerprints.
 const task=state.task?{id:state.task.id,platform:state.task.platform,schedule:state.task.schedule,root:state.task.root,...(state.task.model?{model:state.task.model}:{})}:null;
- const configuration=digest({topics:snapshot.fingerprints,prompt:snapshot.promptFingerprint,installation:state.setupId,task});
+ // Final approval covers what the user approved, not the task: a task the agent cannot inspect must not block activation
+ // (Codex rehearsal, 2026-11-30). Task doubts show as scheduled operation unverified. Approvals saved with the task still count.
+ const configuration=digest({topics:snapshot.fingerprints,prompt:snapshot.promptFingerprint,installation:state.setupId});
+ const legacyConfiguration=digest({topics:snapshot.fingerprints,prompt:snapshot.promptFingerprint,installation:state.setupId,task});
  // Scheduled operation depends on what runs (installed text, task, installation), not on profile wording.
  const operation=digest({prompt:snapshot.promptFingerprint,installation:state.setupId,task});
  let scopeReviewed=state.scopeReview?.fingerprint===snapshot.scope;
@@ -164,7 +167,7 @@ const task=state.task?{id:state.task.id,platform:state.task.platform,schedule:st
  if(!snapshot.promptValid)block('prompt','Filled prompt is missing, has placeholders or differs from current Part B');
  if(!scopeReviewed)block('scope_review','Scope review or completed replay evidence is missing/stale');
  for(const question of state.questions)if(question.blocking && question.answer!=='not_applicable')block('question',`Blocking decision ${question.id} is ${question.answer}`,question.topics[0]);
- if(!(state.finalApproval?.by==='user' && state.finalApproval?.fingerprint===configuration && instant(state.finalApproval.at)))block('final_approval','Final assembled configuration approval is missing/stale');
+ if(!(state.finalApproval?.by==='user' && [configuration,legacyConfiguration].includes(state.finalApproval?.fingerprint) && instant(state.finalApproval.at)))block('final_approval','Final assembled configuration approval is missing/stale');
  finish();
  // Gmail feasibility gates activation, not personalization: the two outcomes are reported separately.
  const personalizationReady=blockers.every(b=>b.code==='capability');
@@ -190,13 +193,19 @@ const task=state.task?{id:state.task.id,platform:state.task.platform,schedule:st
   }
  }catch(e){verificationError=e.message;}
  const searchProgress=progress?await setupSearchProgress(root,state,snapshot,reset):null;
- return {snapshot,calibrationBasis,suitabilityBasis,configuration,operation,topics,topicBlockers,blockers,scopeReviewed,personalizationReady,activationReady,scheduledOperationVerified,initialSearch:searchProgress?.status??null,searchProgress,verificationError,next:blockers.length?blockers[0].message:state.phase!=='active'?'Activate after confirming schedules are safe':!scheduledOperationVerified?'Verify actual scheduled execution':'Report readiness and remaining search work separately'};
+ return {snapshot,calibrationBasis,suitabilityBasis,configuration,legacyConfiguration,operation,topics,topicBlockers,blockers,scopeReviewed,personalizationReady,activationReady,scheduledOperationVerified,initialSearch:searchProgress?.status??null,searchProgress,verificationError,next:blockers.length?blockers[0].message:state.phase!=='active'?'Activate after confirming schedules are safe':!scheduledOperationVerified?'Verify actual scheduled execution':'Report readiness and remaining search work separately'};
 }
 export async function saveSetup(root,proposed,expectedRevision){
  const folder=path.dirname(statePath(root));await fs.mkdir(folder,{recursive:true});
  return withLock(folder,async()=>{
   const current=await readSetup(root);assert(current.revision===expectedRevision,'Setup changed; reread before saving');
   const next=structuredClone(proposed);next.updatedAt=new Date().toISOString();validateSetup(next);
+  // An approval saved under the old task-including fingerprint is rewritten to the current one while it still matches,
+  // so a later task change cannot make it stale. Only that exact legacy match is converted.
+  if(current.state?.finalApproval && next.finalApproval?.fingerprint===current.state.finalApproval.fingerprint){
+   const before=await inspectSetup(root,current.state,{progress:false});
+   if(next.finalApproval.fingerprint===before.legacyConfiguration && before.legacyConfiguration!==before.configuration)next.finalApproval={...next.finalApproval,fingerprint:before.configuration};
+  }
   assert(!current.state || current.state.setupId===next.setupId,'Cannot replace setup identity');
   assert(next.lastActiveScope===current.state?.lastActiveScope && JSON.stringify(next.lastActiveScopeParts)===JSON.stringify(current.state?.lastActiveScopeParts),'Only activation may set the active scope');
   if(current.state?.phase==='active' && next.phase==='editing'){

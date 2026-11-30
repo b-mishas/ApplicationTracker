@@ -4,6 +4,10 @@
 
 --------------------
 
+## 2026-11-30 — Setup activation no longer waits for task verification (Claude)[​](#ae63)
+
+- Codex rehearsal: an automation the agent could not inspect kept final approval stale, so the guard blocked every run, including the verifying one. setup-state.mjs drops the task from the final-approval fingerprint (old approvals still accepted); a task change now only makes scheduled operation unverified. Setup prompt step 10, SETUP_WORKFLOW.md and the Codex guide (and copies): user-confirmed task settings count as evidence, no invented settings, "Start each run in new chat" on. New test; full `npm test` exit 0.
+
 ## 2026-11-30 — Ledger sameAs chains re-pointed; plan reduced to a path to shipping (Claude)[​](#f94c)[​](#3ax5)[​](#pza5)[​](#da4n)
 
 - app/ledger.mjs: when a line that others name in `sameAs` becomes a duplicate itself (A → B, then B → C), those lines are re-pointed to the new target, so no duplicate names another duplicate (Codex, reviewing the JobTracker port). Header documents exit codes 0/1/2; the routine and its pristine copy state them; SEARCH_WORKFLOW.md and INTERFACE_FOR_TRACKER.md updated. test-ledger.mjs: chain re-pointing, a refused add on a populated ledger, and command-line exit codes 0, 1 and 2. Full `npm test` exit 0.

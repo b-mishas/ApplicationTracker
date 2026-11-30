@@ -143,6 +143,16 @@ try{
  next.task={id:'fictional-task',platform:'codex',root, schedule:'Weekdays 08:00 Europe/Berlin',promptEvidence:'data/reports/installed-prompt.txt'};
  await put(next.task.promptEvidence,await fs.readFile(path.join(root,'agent/ROUTINE_PROMPT.filled.md'),'utf8'));
  next=await approve(next);
+ { // Migration: an approval saved under the old task-including fingerprint survives a later task change (Codex review).
+  const legacy=structuredClone(next);legacy.finalApproval={...next.finalApproval,fingerprint:(await inspectSetup(root,next)).legacyConfiguration};
+  const restore=current.state;let saved=await saveSetup(root,legacy,current.revision);
+  assert.ok(!(await inspectSetup(root,saved.state)).blockers.some(b=>b.code==='final_approval'),'legacy approval accepted');
+  const changed=structuredClone(saved.state);changed.task.schedule='Daily 09:00 Europe/Berlin';saved=await saveSetup(root,changed,saved.revision);
+  assert.ok(!(await inspectSetup(root,saved.state)).blockers.some(b=>b.code==='final_approval'),'legacy approval still valid after a task change');
+  const other=structuredClone(saved.state);other.finalApproval={...other.finalApproval,fingerprint:'0'.repeat(64)};
+  assert.ok((await inspectSetup(root,other)).blockers.some(b=>b.code==='final_approval'),'an arbitrary fingerprint is not accepted');
+  current=await saveSetup(root,restore,saved.revision);
+ }
  const result=await inspectSetup(root,next),runId='run-202611270800-test';
  const startedAt=utc();
  await put(`data/reports/runs/${runId}/run-completion.json`,{runId,startedAt,status:'finished',setupId:next.setupId,setupScope:result.snapshot.scope});
@@ -218,6 +228,10 @@ try{
  const operationWithoutModel=(await inspectSetup(root,next)).operation;assert.ok(operationWithoutModel);
  next.task.model='sonnet';const withModel=await inspectSetup(root,next);assert.equal(withModel.scheduledOperationVerified,false);assert.notEqual(withModel.operation,operationWithoutModel);
  delete next.task.model;assert.equal((await inspectSetup(root,next)).scheduledOperationVerified,true);
+ // A task change never blocks activation (the agent may be unable to inspect it); it only makes operation unverified.
+ next.task.schedule='Daily 09:00 Europe/Berlin';const moved=await inspectSetup(root,next);
+ assert.ok(!moved.blockers.some(b=>b.code==='final_approval'),'task change keeps final approval');assert.equal(moved.activationReady,true);assert.equal(moved.scheduledOperationVerified,false);
+ next.task.schedule='Weekdays 08:00 Europe/Berlin';
  next.verification.context='interactive';assert.equal((await inspectSetup(root,next)).scheduledOperationVerified,false);next.verification.context='scheduled';
  const mounted=path.join(root,'mounted');await fs.mkdir(mounted);
  for(const dir of ['profile','agent','data'])await fs.cp(path.join(root,dir),path.join(mounted,dir),{recursive:true});
