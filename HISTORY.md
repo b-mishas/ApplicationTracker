@@ -4,6 +4,11 @@
 
 --------------------
 
+## 2026-11-30 — Routine read in parts up to an end line; two Codex review fixes (Claude)[​](#3mah)
+
+- The scheduled task's pointer now reads agent/ROUTINE_PROMPT.filled.md in parts of at most 20,000 characters until its last line, END OF SEARCH PROMPT, since tools can cut a 67,000-character read without notice. The routine ends with that line, rereads only lost sections after compaction, and its 5 lines over 2,000 characters are wrapped. Readback rejects the earlier pointer; test-templates checks the end line.
+- finish-run.mjs: recovery of unfinished runs uses the same outcome resolution as finishing, so conflicting undated evidence keeps a source owed (Codex P2, reproduced and covered by a regression). The routine's alert selection now names `reassess` finds explicitly (Codex P2). Full npm test exit 0; a scheduled run with the new pointer is still open (setup roadmap First-user checks).
+
 ## 2026-11-30 — Tidy package root; all three ZIPs built and tested (Claude)[​](#c8zu)
 
 - The release keeps package.json, package-lock.json, THIRD_PARTY_NOTICES.md, BUILD_INFO.json, RUNTIME_CHECKSUMS.json and node_modules/ in app/; the root shows only START_HERE.html, the three starters and the folders. server.mjs and diagnostics.mjs read those files from app/ first, then one level up, so the source checkout keeps its layout. build-release.mjs writes the new layout; test-release.mjs asserts it.

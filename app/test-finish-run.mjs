@@ -145,5 +145,15 @@ const solo = finishRun(lone, loneRun, '2026-11-28');
 assert.equal(solo.searchCoverage, 'partial');
 assert.deepEqual(solo.retry, ['import assessed, not imported | run-202611281200-solo | Pike | Data Lead | Bern', 'repair no state | run-202611281200-solo | Ruff | Analyst | Basel']);
 fs.rmSync(lone, {recursive: true, force: true});
+// Codex review (30 Nov): recovery read conflicting undated evidence as "last line wins" and dropped a selected employer.
+// It must resolve outcomes as finishing does: order unknown, still owed.
+const torn = fs.mkdtempSync(path.join(os.tmpdir(), 'finish-run-torn-')), tornRun = path.join(torn, 'reports', 'runs', 'run-202611290700-torn');
+fs.mkdirSync(tornRun, {recursive: true});
+put('due.json', {employer: ['Alpha'], portal: []}, tornRun);
+put('run-completion.json', {runId: 'run-202611290700-torn', startedAt: '2026-11-29T07:00:00Z'}, tornRun);
+put('evidence-w1.jsonl', [{kind: 'employer', source: 'Alpha', status: 'failed'}], tornRun);
+put('source-evidence.jsonl', [{kind: 'employer', source: 'Alpha', status: 'checked'}], tornRun);
+assert.deepEqual(previousRetry(torn).retry, ['employer Alpha: partial in unfinished run run-202611290700-torn']);
+fs.rmSync(torn, {recursive: true, force: true});
 fs.rmSync(root, {recursive: true, force: true});
 console.log('finish-run tests passed');

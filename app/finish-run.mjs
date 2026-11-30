@@ -25,16 +25,11 @@ const CONFIRMED = new Set(['open', 'closed', 'changed']);
 const runDate = runId => (runId.match(/^run-(\d{4})(\d{2})(\d{2})/) || []).slice(1).join('-') || null;
 const later = (a, b) => (a || '') >= (b || '') ? a : b;
 
-export function finishRun(root, runId, today = new Date().toISOString().slice(0, 10)) {
-  const folder = path.join(root, 'reports', 'runs', runId);
-  const ledgerFile = path.join(folder, 'run-ledger.jsonl');
-  if (!fs.existsSync(ledgerFile)) throw new Error(`${ledgerFile} not found`);
-  const ledger = rowsOf(ledgerFile), jobs = readJson(path.join(root, 'jobs.json')).jobs || [];
-
-  // Source evidence, the latest attempt per kind and source wins, by its `at` instant (UTC). Lines without a usable `at`
-  // (older runs) are ordered by a hint only: subagent files by write time, then the lead's file. When undated lines
-  // disagree with each other or with the dated outcome, the order is unknown: the source counts as partial (with all its
-  // attempts kept for inspection) and goes on the retry list.
+// Source evidence of one run folder, the latest attempt per kind and source wins, by its `at` instant (UTC). Lines without a
+// usable `at` (older runs) are ordered by a hint only: subagent files by write time, then the lead's file. When undated
+// lines disagree with each other or with the dated outcome, the order is unknown: the source counts as partial (with all
+// its attempts kept for inspection) and goes on the retry list. Finishing and recovery both use this, so they agree.
+function runEvidence(folder) {
   const evidenceFile = path.join(folder, 'source-evidence.jsonl');
   const workerFiles = filesOf(folder, /^evidence-.*\.jsonl$/).sort((a, b) => fs.statSync(a).mtimeMs - fs.statSync(b).mtimeMs);
   const lines = [...workerFiles, ...(fs.existsSync(evidenceFile) ? [evidenceFile] : [])].flatMap(rowsOf);
@@ -48,6 +43,16 @@ export function finishRun(root, runId, today = new Date().toISOString().slice(0,
     const conflict = undated.some(e => e.status !== final.status);
     evidence.set(k, conflict ? {kind: final.kind, source: final.source, status: 'partial', error: `outcome order unknown: ${[...new Set(list.map(e => e.status))].join(', ')}`, attempts: list} : final);
   }
+  return evidence;
+}
+
+export function finishRun(root, runId, today = new Date().toISOString().slice(0, 10)) {
+  const folder = path.join(root, 'reports', 'runs', runId);
+  const ledgerFile = path.join(folder, 'run-ledger.jsonl');
+  if (!fs.existsSync(ledgerFile)) throw new Error(`${ledgerFile} not found`);
+  const ledger = rowsOf(ledgerFile), jobs = readJson(path.join(root, 'jobs.json')).jobs || [];
+
+  const evidence = runEvidence(folder);
   // A due source without any evidence line was never checked.
   const dueFile = path.join(folder, 'due.json'), due = fs.existsSync(dueFile) ? readJson(dueFile) : null;
   if (due !== null) sourceSelections(dueFile);
@@ -177,12 +182,11 @@ export function previousRetry(root, runId) {
   // Validate only the folders the carry still reads. Earlier ones were reconciled by that finish, which read them while
   // they were valid, so later damage there hides no owed work and must not block every future finish.
   earlier.forEach((r, index) => { if (index > fromIndex && !r.finish) r.selections = ['due.json', 'due-selection.json'].map(f => path.join(r.folder, f)).filter(fs.existsSync).flatMap(sourceSelections); });
-  const owed = new Map(), outcome = new Map(), at = e => Date.parse(e.at) || 0;
+  const owed = new Map(), outcome = new Map();
   for (const item of from ? from.finish.retry : []) owed.set(keyOf(item) || item, {item, index: fromIndex});
   earlier.forEach((r, index) => {
     if (index <= fromIndex || r.finish) return;
-    // shortcut: undated lines sort first within their run instead of finishRun's conflict handling; legacy runs only.
-    for (const e of filesOf(r.folder, /^(source-evidence|evidence-.*)\.jsonl$/).flatMap(rowsOf).sort((a, b) => at(a) - at(b))) outcome.set(`${e.kind}|${e.source}`, {status: e.status, index});
+    for (const [key, e] of runEvidence(r.folder)) outcome.set(key, {status: e.status, index});
     for (const [kind, source] of r.selections) {
       const key = `${kind}|${source}`;
       owed.set(key, {item: owed.get(key)?.item || `${kind} ${source}: not checked in unfinished run ${r.name}`, index});

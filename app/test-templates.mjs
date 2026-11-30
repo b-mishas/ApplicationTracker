@@ -43,4 +43,7 @@ try {
 
 const problems = drift(root);
 assert.deepEqual(problems, [], 'Update agent/, guides/, profile/ and their templates/ copies together:\n' + problems.join('\n'));
+// The scheduled task's pointer reads the routine until this line; a missing line means a run cannot tell it read everything.
+const {ROUTINE_END} = await import('./setup-state.mjs');
+assert.equal(fs.readFileSync(path.join(root, 'templates/agent/ROUTINE_PROMPT.md'), 'utf8').trimEnd().split('\n').pop().trim(), ROUTINE_END, 'The routine must end with its end line');
 console.log('templates: working copies match templates/');

@@ -156,6 +156,7 @@ Checked in the first real installations, starting with the recipient trial ([PLA
 - ⬜ A missing essential capability (for example Gmail) is reported before a long interview (from M4).
 - ⬜ Codex installation creates one automation that targets ROOT (from M4).
 - ✅ A scheduled run follows the one-line pointer: started from the Scheduled list (2026-11-30), it read agent/ROUTINE_PROMPT.filled.md and passed the setup guard; stopped after its first progress message.
+- ⬜ A scheduled run reads the routine in parts of at most 20,000 characters up to `END OF SEARCH PROMPT` (pointer changed 2026-11-30 after the JobTracker truncation note).[​](#9r92)
 - ⬜ An unaided nontechnical recipient sets it up; record friction, repeated questions and unfinished steps (from M6).
 
 ## 2. Objective and boundaries

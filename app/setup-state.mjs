@@ -8,7 +8,9 @@ import {employerWorkbook} from './employer-workbook.mjs';
 import {setupSearchProgress} from './setup-progress.mjs';
 
 // The scheduled task's whole prompt: the run reads the approved file, so the task never holds a copy that can drift.
-export const TASK_PROMPT = 'Read "agent/ROUTINE_PROMPT.filled.md" in this folder and follow it exactly. It is the complete instruction for this run.';
+// Tools can cut a long read without notice, so the run reads in parts until the routine's end line.
+export const ROUTINE_END = 'END OF SEARCH PROMPT';
+export const TASK_PROMPT = `Read "agent/ROUTINE_PROMPT.filled.md" in this folder in parts of at most 20,000 characters until you reach its last line, ${ROUTINE_END}, and follow it exactly. It is the complete instruction for this run.`;
 export const TOPICS ={background:[1], roles:[2], seniority:[3], geography:[4], strengthsGaps:[5,6,7,9], calibration:[8], sources:[10], employers:[], personalSettings:[]};
 const STATES = ['missing','draft','needs_answer','approved','needs_review'];
 // Blockers are reported in prerequisite order, so `next` follows the setup sequence rather than file order.

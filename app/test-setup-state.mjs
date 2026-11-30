@@ -224,6 +224,7 @@ try{
  // Rewrapped, double-spaced or with the file name in backticks: still the pointer.
  await put(next.task.promptEvidence,TASK_PROMPT.replace('this folder','this\n  folder').replace('agent/ROUTINE_PROMPT.filled.md','`agent/ROUTINE_PROMPT.filled.md`').replace('. It','.  It'));assert.equal((await inspectSetup(root,next)).scheduledOperationVerified,true,'reformatted pointer should verify');
  await put(next.task.promptEvidence,TASK_PROMPT.replace('"agent/','“agent/').replace('.md"','.md”'));assert.equal((await inspectSetup(root,next)).scheduledOperationVerified,true,'pointer with curly quotes should verify');
+ await put(next.task.promptEvidence,'Read "agent/ROUTINE_PROMPT.filled.md" in this folder and follow it exactly. It is the complete instruction for this run.');assert.equal((await inspectSetup(root,next)).scheduledOperationVerified,false,'the earlier pointer without reading in parts should fail');
  await put(next.task.promptEvidence,TASK_PROMPT.replace('follow it exactly','follow it'));assert.equal((await inspectSetup(root,next)).scheduledOperationVerified,false);
  // The path is strict: a changed underscore or a space inside it fails.
  for(const path of ['agent/ROUTINEPROMPT.filled.md','agent/ROUTINE_PROMPT .filled.md','agent /ROUTINE_PROMPT.filled.md'])
