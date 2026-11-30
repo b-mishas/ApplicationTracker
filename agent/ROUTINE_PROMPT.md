@@ -1,11 +1,3 @@
-<!--
-ROUTINE PROMPT — paste everything below the line "=== COPY FROM HERE ===" into the scheduled task / automation.
-Part A is filled in during setup (see agent/SETUP_PROMPT.md). Part B is the fixed core: do not edit it.
-All personal search rules live in profile/candidate_profile.md and profile/companies.xlsx, not here.
--->
-
-=== COPY FROM HERE ===
-
 # Daily job-position search
 
 ## Part A — Personal settings (filled during setup; the only part of this prompt that changes)
