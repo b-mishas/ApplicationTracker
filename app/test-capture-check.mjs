@@ -312,6 +312,21 @@ try {
     {company: 'Nordhafen University', title: 'Research Associate (Postdoc) (DM-965)', location: 'Kiel'},
     {company: 'Kessel Theory Studies (KTS)', title: 'Another Title', location: 'Bonn', url: 'https://kts.test/jobs/1'},
   ])]).map(kind), ['new', 'similar']);
+  const ordered = path.join(directory, 'ordered', 'data');
+  fs.mkdirSync(path.join(ordered,'reports/runs'),{recursive:true});
+  fs.mkdirSync(path.join(ordered,'../profile'));
+  fs.writeFileSync(path.join(ordered,'../profile/candidate_profile.md'),'profile');
+  fs.writeFileSync(path.join(ordered,'jobs.json'),'{"jobs":[]}');
+  for(const [id,at,state] of [['run-202611301200-zzzz','2026-11-30T12:00:01Z','excluded'],['run-202611301200-aaaa','2026-11-30T12:00:50Z','pending']]) {
+    const d=path.join(ordered,'reports/runs',id);fs.mkdirSync(d);
+    fs.writeFileSync(path.join(d,'run-completion.json'),JSON.stringify({startedAt:at,profile:profileHash(ordered)}));
+    fs.writeFileSync(path.join(d,'run-ledger.jsonl'),JSON.stringify({company:'Acme',title:'Engineer',url:'https://example.test/jobs/1',state}));
+  }
+  assert.ok(open(ordered).some(l=>l.includes('pending | run-202611301200-aaaa')));
+  for(const startedAt of ['2026-11-30T12:00:50Z',undefined]) {
+    fs.writeFileSync(path.join(ordered,'reports/runs/run-202611301200-zzzz/run-completion.json'),JSON.stringify({startedAt,profile:profileHash(ordered)}));
+    assert.ok(open(ordered).some(l=>l.includes('ambiguous run order')));
+  }
   console.log('capture-check: all scenarios passed');
 } finally {
   fs.rmSync(directory, {recursive: true, force: true});

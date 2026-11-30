@@ -4,6 +4,11 @@
 
 --------------------
 
+## 2026-11-30 — Preserve newer pending finds across same-minute runs (Codex)[​](#v8kx)
+
+Capture-check orders timestamped ledgers by manifest startedAt rather than random run suffixes. Equal timestamps and missing timestamps in same-minute run folders produce an open repair item instead of certifying completion. Regression covers reversed suffixes, equal times and missing times. Capture-check and finish-run tests passed; no live records changed.
+
+
 ## 2026-11-30 — Routine read in parts up to an end line; two Codex review fixes (Claude)[​](#3mah)
 
 - The scheduled task's pointer now reads agent/ROUTINE_PROMPT.filled.md in parts of at most 20,000 characters until its last line, END OF SEARCH PROMPT, since tools can cut a 67,000-character read without notice. The routine ends with that line, rereads only lost sections after compaction, and its 5 lines over 2,000 characters are wrapped. Readback rejects the earlier pointer; test-templates checks the end line.

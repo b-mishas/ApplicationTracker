@@ -28,3 +28,6 @@ Full `npm test` exit 0 after each change; templates match. The chunked pointer i
 - Push on request.
 
 No active operations.
+## Codex review fix — 2026-11-30T18:08:48.103Z
+
+This commit on main: capture-check.mjs and test-capture-check.mjs fix same-minute ledger ordering. Timestamped runs now follow manifest startedAt; ambiguous same-minute or equal-time runs remain open with a repair message. Focused capture-check and finish-run tests passed. Regression includes reversed random suffixes, equal timestamps and missing timestamps. History and orchestration history record the change. Existing release/diagnostics edits from Claude preserved. No package rebuild or live-data change; remote/CI unverified. Next: review this fix alongside pending release work. No active operations.

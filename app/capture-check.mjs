@@ -173,10 +173,14 @@ function runProfile(folder) {
   }
   return null;
 }
-// All run ledgers, oldest first; run IDs start with local date and time, so names sort by start.
+const started = file => { try { const t = Date.parse(parse(fs.readFileSync(path.join(path.dirname(file), 'run-completion.json'), 'utf8')).startedAt); return Number.isFinite(t) ? t : null; } catch { return null; } };
+// Manifest time, not the random suffix, orders runs within a minute.
 const allLedgers = root => {
   const runs = path.join(root, 'reports', 'runs');
-  return fs.existsSync(runs) ? fs.readdirSync(runs).sort().map(run => path.join(runs, run, 'run-ledger.jsonl')).filter(fs.existsSync) : [];
+  const files = fs.existsSync(runs) ? fs.readdirSync(runs).sort().map(run => path.join(runs, run, 'run-ledger.jsonl')).filter(fs.existsSync) : [];
+  const dated = files.filter(f => started(f) !== null).sort((a,b) => started(a)-started(b));
+  let i=0;
+  return files.map(f => started(f) === null ? f : dated[i++]);
 };
 // Identity across runs: any shared provider ID or posting URL (company-qualified), else company, title and location.
 // A find that gains an ID or URL joins the one earlier entry of its name that had neither; entries with different IDs
@@ -198,6 +202,11 @@ function slotFor(newest, byKey, byName, d) {
 // shortcut: after a profile change every older exclusion is listed as reassess; add a cut-off if that list grows long.
 export function open(root, ledgers = allLedgers(root)) {
   const stored = inventory(root), current = profileHash(root), newest = [], byKey = new Map(), byName = new Map(), lines = [];
+  for (let i=0;i<ledgers.length;i++) for(let j=i+1;j<ledgers.length;j++) {
+    const a=ledgers[i], b=ledgers[j], ta=started(a), tb=started(b);
+    const minute=f=>path.basename(path.dirname(f)).match(/^run-(\d{12})/)?.[1];
+    if ((ta!==null && tb!==null && ta===tb) || ((ta===null || tb===null) && minute(a) && minute(a)===minute(b))) lines.push(`open | unreadable ledger | ${path.basename(path.dirname(a))} | ambiguous run order with ${path.basename(path.dirname(b))}; restore startedAt from run evidence`);
+  }
   for (const ledger of ledgers) {
     const folder = path.dirname(ledger), run = path.basename(folder), profile = runProfile(folder);
     let rows; try { rows = rowsOf(ledger); } catch (error) { lines.push(`open | unreadable ledger | ${run} | ${error.message}`); continue; }

@@ -439,3 +439,7 @@ Helper/builder syntax, exact source/template parity, Markdown targets, release-f
 ## Next session
 
 Recheck the current checkout and owning code; follow the roadmap's current next action. This record does not authorize committing, pushing, packaging, changing installed automations or launching a live search.
+
+## 2026-11-30 — Preserve newer pending finds across same-minute runs (Codex)[​](#v8kx)
+
+Capture-check orders timestamped ledgers by manifest startedAt rather than random run suffixes. Equal timestamps and missing timestamps in same-minute run folders produce an open repair item instead of certifying completion. Regression covers reversed suffixes, equal times and missing times. Capture-check and finish-run tests passed; no live records changed.
