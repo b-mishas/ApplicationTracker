@@ -53,20 +53,20 @@ Search keywords (used for portal searches and job alerts): {{e.g. data engineer,
 
 ## 8. Fit scale and calibration examples
 ### Fit scale (default; adapt the wording to your search)
-Fixed frame, do not change: whole numbers 1–5, 5 is best, 3 or higher means "worth my attention".
-- 5: strong core match at the right level; remaining gaps are bridgeable.
-- 4: strong core match with a meaningful but manageable gap.
-- 3: credible transition, or one material essential requirement missing.
-- 2: substantial mismatch across essential requirements.
-- 1: marginal relevance.
+Fixed frame, do not change: whole numbers 1–5, 5 is best, 3 or higher means "worth my attention". I see the labels: Great fit (5), Worth trying (4), Borderline (3), Probably not for me (1–2).
+- 5, Great fit: strong core match at the right level; remaining gaps are bridgeable.
+- 4, Worth trying: strong core match with a meaningful but manageable gap.
+- 3, Borderline: credible transition, or one material essential requirement missing.
+- 2, Probably not for me: substantial mismatch across essential requirements.
+- 1, Probably not for me: marginal relevance.
 
 Bridgeable-gap rule: a gap is bridgeable when it is adjacent to my demonstrated core (§5). Bridgeable gaps are listed but do not lower the rating; the rating drops only for missing essential requirements that are not bridgeable, in proportion to how central they are.
 
 ### Calibration examples (fit the agent should reproduce)
 Add 3–6 real postings you have already judged, from strong to weak. The setup assistant collects them and tests the scale against them.
-- Example: Company X, Lead Data Engineer (Munich) = 5: right level, core stack matches; new cloud provider is bridgeable.
-- Example: Company Y, Senior Analyst (Vienna) = 3: field fits, but one essential skill missing.
-- Example: Company Z, Sales Engineer (Zurich) = 1: quota-carrying sales role.
+- Example: Company X, Lead Data Engineer (Munich) = 5, Great fit: right level, core stack matches; new cloud provider is bridgeable.
+- Example: Company Y, Senior Analyst (Vienna) = 3, Borderline: field fits, but one essential skill missing.
+- Example: Company Z, Sales Engineer (Zurich) = 1, Probably not for me: quota-carrying sales role.
 
 ## 9. Special rules and exclusions
 Roles never to re-report (beyond what the tracker already records as applied/rejected/dismissed):

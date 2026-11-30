@@ -22,5 +22,11 @@ for (const noDelete of [false, true]) {
   assert.equal(await withLock(root, async () => 'ok', {timeoutMs: 2000}), 'ok');
   assert.equal(fs.existsSync(lock), false);
 }
+// noDelete deletes nothing: neither the lock nor released locks from earlier writers (self-check in folders without delete permission).
+const removed = [], spy = async file => { removed.push(file); };
+for (let i = 0; i < 2; i++) assert.equal(await withLock(root, async () => 'ok', {timeoutMs: 2000, noDelete: true, remove: spy}), 'ok');
+assert.deepEqual(removed, []);
+assert.equal(fs.existsSync(lock), false, 'lock released by renaming');
+assert.ok(fs.readdirSync(root).filter(f => f.startsWith('jobs.json.lock.released-')).length >= 2, 'released locks kept');
 fs.rmSync(root, {recursive: true, force: true, maxRetries: 5});
 console.log('store lock tests passed');

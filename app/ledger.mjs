@@ -10,7 +10,9 @@
 //     One decision per line: {"find": "<company | title | location | url as printed>", "state": …, other fields}.
 //     `sameAs: "<find>"` marks the line a duplicate of that other ledger line and moves its sources there. Any error
 //     (unknown find, bad state, no reason, a sameAs naming a line that is itself a sameAs duplicate) writes nothing, so
-//     duplicates always point at a representative line and can never form a cycle that hides both vacancies.
+//     no cycle can hide both vacancies. When a line that others name in sameAs becomes a duplicate itself, those lines
+//     are re-pointed to its new target, so every duplicate names a representative line (no A → B → C chains).
+//   Exit codes: 0 written; 1 refused, nothing written (repair and run again); 2 jobs.json not found (wrong ROOT).
 import fs from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
@@ -92,8 +94,12 @@ export function set(root, runId, decisionsFile) {
   for (const c of changes) if (c.target !== undefined) { const t = final(c.target); if (t.state === 'duplicate' && t.sameAs) errors.push(`${c.where}: sameAs ${c.fields.sameAs} is itself a duplicate of ${t.sameAs}; name that line instead`); }
   if (errors.length) return {errors, updated: 0};
   for (const {i, target, fields} of changes) {
+    const oldKey = keyOf(ledger[i]);
     Object.assign(ledger[i], fields);
-    if (target !== undefined) addSources(ledger[target], ledger[i].sources || [sourceOf(ledger[i])]);
+    if (target === undefined) continue;
+    addSources(ledger[target], ledger[i].sources || [sourceOf(ledger[i])]);
+    // Lines that named this one now name its representative (their sources already came along with this line's).
+    for (const row of ledger) if (row !== ledger[i] && row.state === 'duplicate' && row.sameAs === oldKey) row.sameAs = fields.sameAs;
   }
   writeLedger(file, ledger);
   return {errors, updated: changes.length};

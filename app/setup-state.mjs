@@ -103,7 +103,7 @@ export function validateSetup(state){
  for(const l of state.limitations)assert(record(l) && text(l.consequence) && /^§\d+$/.test(l.profileRef) && l.acceptedBy==='user' && instant(l.acceptedAt),'Limitations need explicit acceptance and a profile section reference such as §10');
  for(const id of state.discoveryRuns)assert(typeof id==='string' && /^[\w.-]+$/.test(id),'discoveryRuns lists run folder names');
  const optionalShape=(key,test)=>assert(state[key]===undefined || (record(state[key]) && test(state[key])),`Invalid ${key}`);
- optionalShape('task',t=>text(t.id) && ['claude','codex'].includes(t.platform) && text(t.root) && text(t.schedule) && (t.promptEvidence===undefined || text(t.promptEvidence)));
+ optionalShape('task',t=>text(t.id) && ['claude','codex'].includes(t.platform) && text(t.root) && text(t.schedule) && (t.model===undefined || text(t.model)) && (t.promptEvidence===undefined || text(t.promptEvidence)));
  optionalShape('scopeReview',s=>sha(s.fingerprint) && text(s.evidence));
  optionalShape('finalApproval',f=>f.by==='user' && instant(f.at) && sha(f.fingerprint));
  optionalShape('verification',v=>sha(v.operation) && ['interactive','scheduled'].includes(v.context) && text(v.runId) && typeof v.gmail==='string' && text(v.importReport) && text(v.storageProbe));
@@ -149,7 +149,8 @@ export async function inspectSetup(root,state,{progress=true}={}){
   if(!(manifest?.runId===runId && manifest.setupDiscovery===true && manifest.setupId===state.setupId))block('discovery',`Setup discovery run ${runId} needs run-completion.json with its runId, setupId and setupDiscovery: true so the routine takes it over instead of continuing it`);
  }
  // Mounted scheduled environments may expose ROOT under another path; installation identity must survive that mapping.
- const task=state.task?{id:state.task.id,platform:state.task.platform,schedule:state.task.schedule,root:state.task.root}:null;
+ // model only when recorded, so tasks saved before it keep their approval fingerprints.
+const task=state.task?{id:state.task.id,platform:state.task.platform,schedule:state.task.schedule,root:state.task.root,...(state.task.model?{model:state.task.model}:{})}:null;
  const configuration=digest({topics:snapshot.fingerprints,prompt:snapshot.promptFingerprint,installation:state.setupId,task});
  // Scheduled operation depends on what runs (installed text, task, installation), not on profile wording.
  const operation=digest({prompt:snapshot.promptFingerprint,installation:state.setupId,task});

@@ -13,7 +13,10 @@ The setup itself is a conversation: `START_HERE.html` gives you one instruction 
 2. **Give the conversation your folder:** use the folder/attachment option next to the message box and pick the job-search folder.
 3. **Connect Gmail:** in Claude's settings, open *Connectors*, add Gmail and sign in with the account that gets your alerts. The agent only reads mail.
 4. **Sign in to LinkedIn** in the built-in browser of the desktop app when the assistant asks (it can open the browser for you). The sign-in stays saved there.
-5. **Approve** the profile, the employer list and the schedule when the assistant shows them.
+5. **Approve** the profile, the employer list and the settings table (sources, look-back, schedule, model, folder) when the assistant shows them.
+
+## The scheduled task
+The assistant creates the daily task itself, paused, with your folder and the model already set, and then checks them. If it says it can only create a cloud routine or no task at all, create it yourself: in the desktop app open *Scheduled*, add a new task, choose your job-search folder and the model from the approved settings table, paste the whole text of `agent/ROUTINE_PROMPT.filled.md`, set the days and time, and leave it paused until the assistant says setup is ready. A cloud routine cannot reach the folder on your computer.
 
 ## Every day
 - Leave the computer on (sleep is fine only if it wakes up for the run) and the Claude desktop app open at the scheduled time. The task needs your computer because it works with your files.
@@ -30,7 +33,7 @@ The setup itself is a conversation: `START_HERE.html` gives you one instruction 
 - **"Gmail not read":** check *Connectors*, and that the task has Gmail enabled.
 - **"LinkedIn access: none":** sign in to LinkedIn again in the built-in browser.
 - **The run stops and waits:** choose the approval mode that does not ask before each action.
-- **Model:** set the task to Sonnet in its settings. Confirm currently available models and choose based on measured quality and usage; the routine delegates supported simple reading where available.
+- **Model:** the task runs on the model in the approved settings table; if it shows another one, set it back in the task settings. Confirm currently available models and choose based on measured quality and usage; the routine delegates supported simple reading where available.
 - **Changing the task's instruction** needs one confirmation in the desktop app.
 
 Official help: [Schedule recurring tasks in Claude](https://support.claude.com/en/articles/13854387-schedule-recurring-tasks-in-claude-cowork).

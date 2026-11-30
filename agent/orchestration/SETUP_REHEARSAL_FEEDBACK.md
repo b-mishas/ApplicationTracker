@@ -1,8 +1,8 @@
 # Setup rehearsal feedback (M7.4, 2026-11-30)
 
-User observations from the combined setup rehearsal (Sonnet 5.5, rehearsal installation `SetupRehearsal-M7`, fictional candidate Mara). Each item lists the observation, the cause found in the current prompt or code, and a proposed change. Only item 8 is implemented; the decisions belong in [PLAN.md](../../PLAN.md) once agreed.
+Observations from the combined setup rehearsal (Sonnet 5.5, rehearsal installation `SetupRehearsal-M7`, fictional candidate Mara). Items 1–8 are the user's observations during the interview; items 9–16 come from the evidence after the rehearsal (EVIDENCE.md in the materials folder, setup-state inspect, run folders). Each item lists the observation, the cause found in the current prompt or code, and a proposed change. Only item 8 is implemented; the decisions belong in [PLAN.md](../../PLAN.md) once agreed.
 
-## Interaction and pacing
+## Interaction and pacing (batch B, items 1–6: implemented 2026-11-30 in the setup prompt, unrehearsed)
 
 1. **Five silent minutes at the start.** After the setup prompt was sent, the agent worked for over five minutes without a message.
    - Cause: [SETUP_PROMPT.md](../SETUP_PROMPT.md) orders installation and feasibility checks first (self-check, test batch, workbook helper, Gmail, browser, scheduler), so a missing essential capability is found before a long interview.
@@ -20,7 +20,7 @@ User observations from the combined setup rehearsal (Sonnet 5.5, rehearsal insta
 
 4. **Fit rating 1–5 may be too detailed for the user.** A 1–3 scale would be enough for the user's verdict.
    - Constraint: 1–5 is built into the routine, profile §8, the importer, the tracker's Fit column and filter, and existing data; the 2/3 boundary decides what is "worth my attention".
-   - Proposal: keep 1–5 internally, but ask the user for a three-way verdict during calibration (*worth applying* / *borderline* / *not for me*). The agent maps it to 4–5 / 3 / 1–2 and asks one follow-up only where the agent's own rating crosses the 2/3 line.
+   - Decision (user, 2026-11-30): keep the stored 1–5 scale and show four labels: Great fit (5), Worth trying (4), Borderline (3), Probably not for me (1–2). The user rates by number or label, whichever is easier; a bare Probably not for me becomes 1 or 2 from the profile scale. Such positions stay in the tracker. Implemented in the setup prompt, profile, routine and CUSTOMIZE.md; tracker labels are a PLAN item.
 
 5. **"I'll propose 20–40 employers" is too much at once.**
    - Cause: step 6 says "normally 20–40 employers overall".
@@ -28,7 +28,8 @@ User observations from the combined setup rehearsal (Sonnet 5.5, rehearsal insta
 
 6. **Progress list in the app** ("Read setup rules…", "Employers, job alerts, Gmail and LinkedIn", "Find and rate a borderline (fit 3) posting").
    - Finding: this is the Claude app's own task list, written by the agent from its reading of the setup prompt. It is not generated from our orchestration: setup-state's `readiness.next` and `blockers` do not feed it, so step names and order can differ between runs and from the actual state.
-   - Proposal: tell the agent to build its task list from the setup topics in [SETUP_WORKFLOW.md](../../app/SETUP_WORKFLOW.md) and to mark steps done from `setup-state.mjs inspect`, so the list reflects saved progress (and a resumed chat shows earlier steps as done).
+   - Control: the panel shows whatever the agent writes with the app's task-list tool; the harness offers no hook to feed it. The setup prompt is the only lever: naming the exact list items and when to tick them steers a capable model well, but nothing enforces it.
+   - Proposal (low priority): tell the agent to build its task list from the setup topics in [SETUP_WORKFLOW.md](../../app/SETUP_WORKFLOW.md) and to mark steps done from `setup-state.mjs inspect`, so the list reflects saved progress (and a resumed chat shows earlier steps as done).
 
 ## Starting the rehearsal
 
@@ -41,3 +42,38 @@ User observations from the combined setup rehearsal (Sonnet 5.5, rehearsal insta
    - Cause: [setup-state.mjs](../../app/setup-state.mjs) compares the hash of the readback with the hash of the filled prompt (`Installed prompt differs`), and step 10 of the setup prompt asks to "compare exactly".
    - Proposal: compare after normalizing line endings and trimming leading and trailing blank lines on both sides; keep the exact Part B check against the pristine routine. Any change inside the text still fails.
    - Side effect worth keeping: the refusal stopped the task before it ran, and the user had not yet chosen a model, so it would have run on the default (Opus). The model must be an explicit item in the final installation details the user confirms, not something caught by accident.
+
+## Findings from the evidence (2026-11-30)
+
+The rehearsal passed M7.4: chat 4 continued chat 3's stopped run the same day, took over the setup discovery run and carried 20 undecided finds to the next run. The items below are what it did not get right.
+
+### Batch A: setup correctness (implemented 2026-11-30, fixture-tested; prompt changes unrehearsed)
+
+9. **The settings did not match the candidate's answers, despite a final approval.** karriere.at was not set up as a portal (active-portals.json empty, no portal due); the first look-back was 3 days instead of 1 (Gmail read 27–30 Nov); the schedule was weekly on Mondays 07:45 Europe/Berlin instead of weekdays 08:00 Europe/Vienna.
+   - Cause: not established; either the agent did not apply the answers or the approval summary was too hard to check. Either way the user cannot catch it today.
+   - Proposal: the final approval shows every operational setting as a short table (employers count, alerts label, portals, look-back, schedule, timezone, model, folder), each next to the answer it came from, and asks for one confirmation per row group.
+
+10. **The scheduled task was created without the folder and without a model.** The user attached the folder after creation and had not chosen a model; only the readback bug (item 8) stopped it from running on the default model. The task (ID trig_…) is not among the Claude app's local scheduled tasks, and the agent's capability note says it could not list desktop-local tasks: it apparently had only the cloud-routine tool, and a cloud routine cannot reach a local folder.
+    - Fact: Cowork can create local scheduled tasks itself (a scheduled-task tool with the folder, prompt and model), so the user should not need to create one by hand.
+    - Proposal: setup creates the task itself with the local scheduled-task tool, with folder, model, schedule and prompt set at creation, paused; it then lists the task and checks each of these against the approved values. If only a cloud routine is available, setup stops and explains that it cannot reach the folder, then gives the manual steps from guides/SETUP_CLAUDE.md instead of creating it.
+
+11. **The self-check failed because deleting is not allowed in the folder.** It writes a temporary tracker into data/.self-check-<random> and deletes it afterwards; without delete permission the cleanup check fails and the folders stay (two left in the rehearsal).
+    - Decision (user, 2026-11-30): keep the files instead of asking for delete permission, which could worry the user. Proposal: reuse one fixed folder (data/reports/self-check/) that each check overwrites, and drop the cleanup check, as the tracker storage already does for lock files. The folder holds a few small files and one backup per check.
+
+### Batch C: search quality (deferred 2026-11-30 until a real run shows the noise; PLAN "Later, or only if needed" 1)
+
+12. **Title-only imports with dead links.** Three positions were imported Unverified with title only, two of them on pages returning 404 (Top Employers Institute, Jobgether) and one probably gone (Bitpanda). Proposal: a find whose only link is dead stays in the ledger with the cause instead of being imported, unless another source confirms it.
+
+13. **Out-of-country finds stay pending.** Three HR data roles in Mendoza, Argentina stay pending and carry to the next run. The 0b19982 rule lets the agent exclude a find only on its own title or posting text, and these postings could not be read. Proposal: also allow exclusion on the location shown in the listing itself when it is outside every country in scope.
+
+14. **One-off scripts.** The agent wrote many small scripts for its bookkeeping (data/reports/save*.py, s4.py, check5.py; in the run folder mk-dec.mjs, wrap.mjs, close.mjs and others). Proposal: list which steps they did (setup saves, ledger decisions, run closing) and add or document a helper call for each recurring one.
+
+### Still untested
+
+15. **LinkedIn fallback (M4):** the built-in browser could read LinkedIn, so the employer-page fallback was never needed or accepted. Make it an explicit step in the Codex rehearsal.
+
+16. **Geography change (M3):** Munich was added correctly, but whether the CV or roles were asked again was not recorded. Record it in the Codex rehearsal.
+
+### Order
+
+Batch A (items 9–11) first, then batch B (items 1–5: opening message, grouped questions, 10–15 employers, three-way verdict, "next and why"), then batch C (items 12–14). Item 6 (progress list) and item 7 (starter prompt) need only small prompt or runbook edits. The Codex rehearsal waits for batches A and B.

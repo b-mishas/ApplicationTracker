@@ -14,13 +14,14 @@ export class BusyError extends Error { constructor(m) { super(m); this.code = 'B
 export class DataError extends Error { constructor(m) { super(m); this.code = 'DATA'; } }
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
-// `openLock` is a test seam for failures after the lock file was created.
-export async function withLock(root, fn, {timeoutMs = 15000, noDelete = false, openLock = open} = {}) {
+// `openLock` is a test seam for failures after the lock file was created; `remove` lets tests observe deletions.
+// noDelete never deletes: the lock is released by renaming, and old released locks are kept.
+export async function withLock(root, fn, {timeoutMs = 15000, noDelete = false, openLock = open, remove = unlink} = {}) {
   const lock = path.join(root, 'jobs.json.lock'), start = Date.now(), token = crypto.randomUUID();
   // Prefer delete; where deletion is forbidden (mounted folder in a scheduled session) rename instead, which also frees the lock.
-  const release = async () => { try { if (noDelete) throw new Error('delete forbidden (simulated)'); await unlink(lock); } catch { await rename(lock, `${lock}.released-${token}`); } };
+  const release = async () => { try { if (noDelete) throw new Error('delete forbidden (simulated)'); await remove(lock); } catch { await rename(lock, `${lock}.released-${token}`); } };
   // Released locks are renamed (deleting is not allowed in scheduled Cowork sessions); purge old ones whenever deletion works.
-  for (const f of await readdir(root).catch(() => [])) if (f.startsWith('jobs.json.lock.released-')) await unlink(path.join(root, f)).catch(() => {});
+  if (!noDelete) for (const f of await readdir(root).catch(() => [])) if (f.startsWith('jobs.json.lock.released-')) await remove(path.join(root, f)).catch(() => {});
   for (;;) {
     let h;
     try { h = await openLock(lock, 'wx'); } catch (e) {

@@ -1,6 +1,6 @@
 # State-driven setup — implementation roadmap
 
-Status: recovery simplified and fixture-verified, 2026-11-28. Contracts, state/recovery helpers, revised setup/routine instructions and the second review fixes (section 5) are implemented and fixture-tested. M7.1–M7.3 passed after two cross-review rounds, and the simpler recovery design is integrated. The capped attended rehearsal (M7.4) is next, before broader M6 rehearsals. Live setup, platform and recipient acceptance remain open. This is maintainer guidance, not an installed setup prompt or scheduled-run instruction. Installed helper contract: [app/SETUP_WORKFLOW.md](../../app/SETUP_WORKFLOW.md).
+Status: recovery simplified and fixture-verified, 2026-11-28. Contracts, state/recovery helpers, revised setup/routine instructions and the second review fixes (section 5) are implemented and fixture-tested. M7.1–M7.3 passed after two cross-review rounds, and the simpler recovery design is integrated. The capped attended rehearsal (M7.4) passed on 2026-11-30 and M7 is complete. Its findings ([SETUP_REHEARSAL_FEEDBACK.md](SETUP_REHEARSAL_FEEDBACK.md)) added work to M3 and M4; batch A (M4, fixture-tested) and batch B (M3, instructions only) are implemented but unrehearsed; batch C (search quality) is deferred until a real run shows the need. The broader M6 rehearsals follow. Live setup, platform and recipient acceptance remain open. This is maintainer guidance, not an installed setup prompt or scheduled-run instruction. Installed helper contract: [app/SETUP_WORKFLOW.md](../../app/SETUP_WORKFLOW.md).
 
 ## Contents
 
@@ -8,28 +8,29 @@ Status: recovery simplified and fixture-verified, 2026-11-28. Contracts, state/r
    - ✅ [M1 — Specify state and readiness contracts](#-m1--specify-state-and-readiness-contracts)
    - ⬜ [M2 — Add durable state and conservative resume](#m2--add-durable-state-and-conservative-resume)
      - ✅ Implementation (8 items)
-     - ⬜ Fresh-chat resume after each save point
+     - Deferred: fresh-chat resume after each save point
      - ⬜ Task discovery on each platform, no duplicate task
    - ⬜ [M3 — Rework the interview and calibration](#m3--rework-the-interview-and-calibration)
-     - ✅ Implementation (7 items)
-     - ⬜ Fictional-candidate interview: no invented facts, fit 2/3 resolved
-     - ⬜ Geography change revisited without asking again
+     - ✅ Implementation (11 items, 4 from the M7.4 rehearsal unrehearsed)
+     - ✅ Fictional-candidate interview: no invented facts, fit 2/3 resolved (Claude)
+     - ✅ Geography change revisited without asking again (Claude)
+     - ⬜ Interview changes from the M7.4 rehearsal tried in a rehearsal
    - ⬜ [M4 — Move feasibility early and make installation repeatable](#m4--move-feasibility-early-and-make-installation-repeatable)
-     - ✅ Implementation (6 items)
+     - ✅ Implementation (10 items)
      - ⬜ Missing capabilities caught before a long interview
      - ⬜ Accepted LinkedIn fallback
      - ⬜ Installation on each platform, no second task
    - ⬜ [M5 — Preserve discovery handover and verify readiness](#m5--preserve-discovery-handover-and-verify-readiness)
      - ✅ Implementation (6 items)
-     - ⬜ First routine takes over setup's pending and assessed work
+     - ✅ First routine takes over setup's pending and assessed work
    - ⬜ [M6 — Integrate and rehearse](#m6--integrate-and-rehearse)
      - ✅ Prompts, docs, diagnostics and focused tests (4 items)
      - ⬜ Fictional setup/resume rehearsals and scheduled runs on Claude and Codex
      - ⬜ Unaided nontechnical-recipient trial
-   - ⬜ [M7 — Evaluate recovery simplification before broader acceptance](#m7--evaluate-recovery-simplification-before-broader-acceptance)
+   - ✅ [M7 — Evaluate recovery simplification before broader acceptance](#-m7--evaluate-recovery-simplification-before-broader-acceptance)
      - ✅ M7.1–M7.3 Baseline, replacement and design choice
-     - ⬜ M7.4 Attended recovery rehearsal
-     - ⬜ M7.5 Integration complete (after M7.4)
+     - ✅ M7.4 Attended recovery rehearsal
+     - ✅ M7.5 Integration complete
 2. [Objective and boundaries](#2-objective-and-boundaries)
 3. [Original baseline and problems addressed](#3-original-baseline-and-problems-addressed)
 4. [State and ownership](#4-state-and-ownership)
@@ -66,7 +67,7 @@ Acceptance: walkthroughs of fresh setup, partial setup and reconfiguration reach
 
 Acceptance tasks (run as part of the M6 attended rehearsals):
 
-- ⬜ Verify fresh-session recovery after each save boundary retains saved answers and approved content, including artifact/state mismatches and stale approvals.
+- Deferred (user, 2026-11-30): verify fresh-session recovery after each save boundary retains saved answers and approved content, including artifact/state mismatches and stale approvals. Users are expected to continue in the same chat; one fresh-chat resume (at calibration) passed in the M7.4 rehearsal, and the helpers rebuild state from saved files on any entry.
 - ⬜ Verify task discovery and recovery on each supported platform, including interruption after task creation; no duplicate task is created.
 
 ### M3 — Rework the interview and calibration
@@ -78,11 +79,16 @@ Acceptance tasks (run as part of the M6 attended rehearsals):
 - ✅ Resolve attention-threshold disagreements explicitly. Do not optimize for numerical agreement alone or force endless rule changes for individual exceptions.
 - ✅ Save agreed examples and explain remaining disagreement; require a reason that generalizes before changing a profile rule.
 - ✅ Add final assembled-profile approval after source and calibration decisions, plus a placeholder/contradiction review.
+- ✅ Give every setup message one pattern: what was saved, what comes next and why (one line each), then the questions grouped under topic headings. Open setup with a short plan and why the checks come first, so the first minutes are not silent. (M7.4 rehearsal feedback 1–3; instructions only, 2026-11-30.)
+- ✅ Show the stored 1–5 scale with four labels, Great fit (5), Worth trying (4), Borderline (3), Probably not for me (1–2), and let the user rate by number or label. Discuss disagreements across 2/3. (Feedback 4, user decision 2026-11-30; instructions only.)
+- ✅ Propose about 10–15 employers in batches of about five, the user's named employers first, instead of 20–40 at once. (Feedback 5; instructions only, CUSTOMIZE.md too.)
+- ✅ Name the agent's own task-list items after the setup topics and tick them from inspect. Low priority: the app shows whatever the agent writes, so the prompt is the only lever. (Feedback 6; instructions only.)
 
 Acceptance tasks (run as part of the M6 attended rehearsals):
 
-- ⬜ Verify an attended fictional-candidate interview preserves supported facts without invented qualifications and explicitly resolves fit 2/3 disagreements, including one-point differences.
-- ⬜ Verify a geography change revisits dependent decisions without asking again for the CV or unaffected approved answers.
+- ✅ Verify an attended fictional-candidate interview preserves supported facts without invented qualifications and explicitly resolves fit 2/3 disagreements, including one-point differences. Live on Claude, 2026-11-30 (M7.4 rehearsal, fictional candidate Mara): calibration-evidence.json records the comparison honestly as non-independent (her ratings were visible first); the one 2/3 crossing (BI Developer with German C1: assistant 3, Mara 1) was resolved by a general rule in profile §8 (stated C1 rates 1); a fully read borderline posting was rated 2 by both, the assistant first. Codex not rehearsed.
+- ✅ Verify a geography change revisits dependent decisions without asking again for the CV or unaffected approved answers. Live on Claude, 2026-11-30 (M7.4 rehearsal): Munich was added with its own rules (profile §4) and the CV was not asked for again (user's observation). Codex not rehearsed.
+- ⬜ Try the interview changes from the M7.4 rehearsal (opening overview, message pattern, fit labels, employer batches) in the next rehearsal and record whether they read better.
 
 ### M4 — Move feasibility early and make installation repeatable
 
@@ -92,6 +98,10 @@ Acceptance tasks (run as part of the M6 attended rehearsals):
 - ✅ Verify current platform capabilities through owning documentation/tools when implementing; distinguish unavailable actions from user-required manual steps.
 - ✅ Fill Part A, reject unresolved placeholders, compare Part B exactly and compare installed raw text with the saved file. If installed text cannot be read back, report verification pending.
 - ✅ Reuse/update the identified task; ensure it targets the actual installation. Confirm schedule and permissions without unnecessarily repeating existing approvals. (Instructions only; unrehearsed on either platform.)
+- ✅ Compare the installed-prompt readback ignoring line endings, leading blank lines and trailing whitespace; any other difference fails. Found in the M7.4 rehearsal, fixed in d7a1248 (fixture test).
+- ✅ At final approval, show the operational settings as one table (employers, alerts, portals, look-back, schedule, timezone, model, folder), each row checked against the saved answers; a mismatch is a question. (Instructions only, 2026-11-30: the M7.4 setup missed a portal, the look-back and the schedule despite approval.)
+- ✅ Setup creates the task itself on a scheduler that runs on this computer, paused, with folder, model, schedule and prompt set, then lists it and compares it with the approved table; never a cloud routine, which cannot reach ROOT; manual steps otherwise. A recorded task `model` is part of the approved configuration (fixture test; task creation unrehearsed).
+- ✅ Setup and its checks need no delete permission: the self-check's storage probe and the test batch reuse data/reports/self-check (fixture test, 2026-11-30).
 
 Acceptance tasks (run as part of the M6 attended/platform rehearsals):
 
@@ -105,7 +115,7 @@ Acceptance tasks (run as part of the M6 attended/platform rehearsals):
 - ✅ Keep decisions provisional until applicable profile approval; preserve profile-hash behavior when calibration changes it.
 - ✅ Distinguish historical calibration material from current actionable vacancies, preserving evidence without inadvertently treating a past application as a new discovery.
 - ✅ Align setup's run records with current routine requirements, including reading evidence needed to reuse assessments, and mark them `setupDiscovery` so the routine takes them over instead of continuing them.
-- ⬜ Test the first routine's takeover of pending and assessed setup work in an attended rehearsal.
+- ✅ Test the first routine's takeover of pending and assessed setup work in an attended rehearsal. Live, 2026-11-30 (M7.4 rehearsal): run-202611300834-av3i took over setup discovery run-202611300657-bh39 (`takenOverBy` set); its 20 undecided finds carry to the next run.
 - ✅ Check finish.json/retry, capture-check --open, ledger, source evidence, inventory and importer reports together. Require honest unresolved-work reporting.
 - ✅ Separate transient source failure from installation failure; do not claim complete coverage for an accepted limitation or pending backlog.
 
@@ -117,22 +127,22 @@ Acceptance: no setup discovery is silently lost; saved assessments are reused wh
 - ✅ Update interface/workflow documentation for any actual new paths/helpers; adjust release inclusion/exclusion rules if needed. Do not rebuild ZIPs without an explicit packaging request.
 - ✅ Preserve setup-log compatibility and verify diagnostics exclude setup-state contents.
 - ✅ Run focused structural/recovery tests, template drift checks and document/link checks. Avoid testing prompt strings as a substitute for behavior.
-- ⬜ Conduct isolated fictional-user setup/resume rehearsals with retained evidence; agree model choice and spend cap before paid runs. Verify scheduled behavior on both supported assistant environments before claiming both supported paths work.
+- ⬜ Conduct isolated fictional-user setup/resume rehearsals with retained evidence; agree model choice and spend cap before paid runs. Verify scheduled behavior on both supported assistant environments before claiming both supported paths work. Claude: fictional setup/resume and a stopped and recovered routine rehearsed 2026-11-30 (M7.4); a scheduled run and Codex remain.
 - ⬜ Run an unaided nontechnical-recipient trial and record friction, repeated questions and unfinished steps.
 
 Acceptance: scenario matrix below passes or has explicit unresolved limitations; no full acceptance claim from fixture tests alone. No runtime personal data in tracked files or release inputs.
 
-### M7 — Evaluate recovery simplification before broader acceptance
+### ✅ M7 — Evaluate recovery simplification before broader acceptance
 
 **Objective:** choose the simplest recovery design that preserves saved answers, vacancies and required source work without false completion. Freeze recovery expansion during evaluation. Keep setup state/approvals, editing guards, safe workbook writes, storage checks, run tags and journalled checkpoint resets. Historical reconstruction, selection journals and generic orphan verification remain provisional until compared with a simpler design using existing records.
 
-Implementation choices, scenarios and evidence requirements live in [PLAN.md](../../PLAN.md#m7-implementation-plan--recovery-simplification). Results belong in history; existing runtime contracts remain in force until a replacement is verified.
+The M7 implementation plan was removed from PLAN.md after M7 closed (2026-11-30; it remains in git history). Results are in HISTORY.md and ORCHESTRATION_HISTORY.md.
 
 - ✅ **M7.1 — Baseline ready:** common outcome criteria and current-design results recorded before prototyping. Shared scenarios in app/test-recovery-outcomes.mjs, reproducible against reference 4931d22 with `node scripts/compare-recovery-baseline.mjs`: first 14 scenarios gave 2 MUST and 3 SHOULD failures; the 21 shared scenarios after review give 3 MUST failures (false completion with a missing Gmail checkpoint and with never-selected employers; a finished legacy run's failed portal lost) and 5 SHOULD failures.
 - ✅ **M7.2 — Replacement correct:** the same correctness and compatibility scenarios pass before selecting the replacement. Reopened 2026-11-28: Codex reproduced erased carried work, an older success satisfying a newer selection, suffix-based run order, hidden content after takeover and an empty finish.json passing. Fixed; the 9 regressions fail on the pre-fix version. Codex's re-review added fail-closed selection checks and `--active-portals` membership reconciliation (f072e01). Claude's check narrowed selection validation to folders the retry carry still reads and accepted a missing due.json kind as none, so an old damaged file cannot block every future finish. 30/30 scenarios (21 shared, 3 compatibility, 6 review fixes) pass.
 - ✅ **M7.3 — Design selected:** correctness and burden comparison supports a documented choice. Simpler design retained after the review fixes. Against reference 4931d22, `node scripts/compare-recovery-baseline.mjs` shows 3 MUST and 5 SHOULD failures on the 21 shared scenarios; the current design shows none. Comparison in HISTORY.md and ORCHESTRATION_HISTORY.md.
-- ⬜ **M7.4 — Attended recovery verified:** one rehearsal with an agreed model/spend cap passes. Not run; needs the model and spend cap agreed first.
-- ⬜ **M7.5 — Integration complete:** chosen implementation, tests, instructions and compatibility guidance agree; evidence and remaining acceptance work are recorded. Integrated ahead of M7.4 at the user's instruction (2026-11-28), with the reference recoverable at 4931d22; closes after M7.4 passes.
+- ✅ **M7.4 — Attended recovery verified:** one rehearsal with an agreed model/spend cap passes. Live, 2026-11-30, Sonnet 5.5, about 38 usage points: setup resumed in a fresh chat at calibration; a routine stopped after source selection was continued the same day by the next chat (run-202611300834-av3i), which finished it with 5 imports and 20 carried items and took over the setup discovery run. Findings (readback whitespace bug, fixed in d7a1248; settings that differ from the candidate answers; interview pacing) are in the materials folder EVIDENCE.md and [SETUP_REHEARSAL_FEEDBACK.md](SETUP_REHEARSAL_FEEDBACK.md).
+- ✅ **M7.5 — Integration complete:** chosen implementation, tests, instructions and compatibility guidance agree; evidence and remaining acceptance work are recorded. Integrated ahead of M7.4 at the user's instruction (2026-11-28), with the reference recoverable at 4931d22. Closed 2026-11-30 after M7.4 passed: the 30 outcome scenarios pass, and the remaining acceptance work is recorded in M2–M6.
 
 **Acceptance:** all five checkpoints pass with evidence. Failed gates block dependent work, not unrelated progress; passed gates do not require repeated permission. M7 precedes the remaining broad M6 platform/recipient rehearsals and does not replace them.
 
@@ -316,4 +326,4 @@ Measure user question/approval counts, repeated answers, elapsed interaction tim
 
 ## 8. Next action
 
-The M1 contract is in app/SETUP_WORKFLOW.md and app/setup-state.mjs; M2–M5 helpers/instructions, including the second review fixes, are implemented with focused fixture verification recorded in HISTORY.md. M7.1–M7.3 passed and the simpler recovery design is integrated. Next: the M7.4 attended rehearsal (Sonnet 5.5, USD 5 cap, approved 2026-11-28; steps in [PLAN.md](../../PLAN.md#setuproutine-rehearsal-to-dos)) (fresh-chat interview resume and a stopped search with saved pending work) and close M7.5. Resume the remaining M6 scheduled-platform and nontechnical-recipient gates afterward; fixture results and the narrow rehearsal do not close them. Agree model/spend cap before other paid rehearsals. No branch switch, live scheduling, commit, push or distribution rebuild is authorized by this document.
+The M1 contract is in app/SETUP_WORKFLOW.md and app/setup-state.mjs; M2–M5 helpers/instructions, including the second review fixes, are implemented with focused fixture verification recorded in HISTORY.md. M7.1–M7.3 passed and the simpler recovery design is integrated. M7 is complete: the M7.4 rehearsal passed on 2026-11-30 (HISTORY.md, [SETUP_REHEARSAL_FEEDBACK.md](SETUP_REHEARSAL_FEEDBACK.md)). Batches A (M4) and B (M3) are implemented; batch C is deferred to PLAN "Later, or only if needed". Next, per [PLAN.md](../../PLAN.md#path-to-shipping): commit, then one final rehearsal on Claude and Codex that tries batches A and B and closes the remaining M2, M3, M4 and M6 checks, then packages and the recipient trial; fixture results do not close them. Agree model/spend cap before other paid rehearsals. No branch switch, live scheduling, commit, push or distribution rebuild is authorized by this document.

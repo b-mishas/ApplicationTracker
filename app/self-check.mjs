@@ -20,9 +20,10 @@ export async function selfCheck({root=dataRoot,settings,requireConfigured=false,
  await check('Discovery schema',()=>{const checked=inspectBatch({schemaVersion:1,runId:'selfcheck01',searchedAt:new Date().toISOString(),jobs:[]},'2000-01-01-selfcheck01.json');if(checked.errors.length)throw Error(checked.errors.join('; '));});
  await check('Data folders',async()=>{for(const sub of ['incoming','incoming/imported','reports','backups','exports'])if(!(await fs.stat(path.join(root,sub))).isDirectory())throw Error(`Missing folder: ${sub}. Run initialize.mjs or reopen the starter.`);});
  await check('Storage and backup',async()=>{
-  probe=await fs.mkdtemp(path.join(root,'.self-check-'));
+  // One fixed folder, overwritten by every check and never deleted: folders without delete permission must pass (2026-11-30 rehearsal).
+  probe=path.join(root,'reports','self-check');await fs.mkdir(probe).catch(e=>{if(e.code!=='EEXIST')throw e;});
   await fs.writeFile(path.join(probe,'jobs.json'),JSON.stringify({schemaVersion:1,jobs:[]}));
-  const saved=await commit(probe,d=>{d.checked=true;return {};});
+  const saved=await commit(probe,d=>{d.checked=true;return {};},{lock:{noDelete:true}});
   if(!saved.backup||(await readState(probe)).data.checked!==true)throw Error('Test save or backup failed.');
  });
  await check('Excel export',async()=>{
@@ -31,7 +32,6 @@ export async function selfCheck({root=dataRoot,settings,requireConfigured=false,
   if(workbook.worksheets[0].getCell(settings?.exportName?'A2':'A1').value!==(settings?.exportLanguage==='de'?'Datum':'Application date'))throw Error('Export round-trip failed.');
  });
  await check('Employer workbook',async()=>{const {employers:rows}=await employerWorkbook({file:employers});return `${rows.length} template/employer rows`;});
- await check('Temporary-folder cleanup',async()=>{if(probe)await fs.rm(probe,{recursive:true,force:true,maxRetries:10,retryDelay:100});});
  return {ok:results.every(r=>r.ok),configured:settings?ready(settings):false,results};
 }
 if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url)){

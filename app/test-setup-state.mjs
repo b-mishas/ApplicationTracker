@@ -214,6 +214,10 @@ try{
  }
  await put(next.task.promptEvidence,installed.replace('## Part B','## Part  B'));assert.equal((await inspectSetup(root,next)).scheduledOperationVerified,false);
  await put(next.task.promptEvidence,installed);assert.equal((await inspectSetup(root,next)).scheduledOperationVerified,true);
+ // A recorded model is part of the confirmed installation: recording or changing it needs fresh approval and verification.
+ const operationWithoutModel=(await inspectSetup(root,next)).operation;assert.ok(operationWithoutModel);
+ next.task.model='sonnet';const withModel=await inspectSetup(root,next);assert.equal(withModel.scheduledOperationVerified,false);assert.notEqual(withModel.operation,operationWithoutModel);
+ delete next.task.model;assert.equal((await inspectSetup(root,next)).scheduledOperationVerified,true);
  next.verification.context='interactive';assert.equal((await inspectSetup(root,next)).scheduledOperationVerified,false);next.verification.context='scheduled';
  const mounted=path.join(root,'mounted');await fs.mkdir(mounted);
  for(const dir of ['profile','agent','data'])await fs.cp(path.join(root,dir),path.join(mounted,dir),{recursive:true});

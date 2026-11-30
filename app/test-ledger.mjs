@@ -4,6 +4,8 @@ import os from 'node:os';
 import path from 'node:path';
 import {add, set} from './ledger.mjs';
 import {open} from './capture-check.mjs';
+import {spawnSync} from 'node:child_process';
+import {fileURLToPath} from 'node:url';
 
 const root = fs.mkdtempSync(path.join(os.tmpdir(), 'ledger-'));
 const runId = 'run-202611271816-test', folder = path.join(root, 'reports', 'runs', runId);
@@ -111,6 +113,29 @@ assert.deepEqual(set(root, runId, write('first.jsonl', [{find: x, sameAs: y}])),
 const back = set(root, runId, write('back.jsonl', [{find: y, sameAs: x}]));
 assert.equal(back.updated, 0);assert.ok(back.errors[0].includes(`is itself a duplicate of ${y}`), 'a cycle across calls is refused');
 assert.ok(open(root, [ledgerFile]).some(l => l.startsWith('open | pending') && l.includes('Analyst (EU)')), 'the representative stays pending');
+// A → B, then B → C: A is re-pointed to C, so no duplicate names another duplicate (Codex, JobTracker port review).
+add(root, runId, [write('third.jsonl', [{company: 'Ostrava Labs', title: 'Analyst (Remote)', url: 'https://jobs.example.com/ostrava/3', source: 'board'}])]);
+const z = 'Ostrava Labs | Analyst (Remote) | Unknown | https://jobs.example.com/ostrava/3';
+assert.deepEqual(set(root, runId, write('chain.jsonl', [{find: y, sameAs: z}])), {errors: [], updated: 1});
+const byKey = Object.fromEntries(ledger().map(r => [[r.company, r.title, r.location, r.url].join(' | '), r]));
+assert.equal(byKey[x].sameAs, z, 'A now names C');assert.equal(byKey[y].sameAs, z);assert.equal(byKey[z].state, 'pending');
+assert.ok(byKey[z].sources.some(s => s.url === 'https://jobs.example.com/ostrava/1'), "A's source reached C");
+
+// Refusals on a populated ledger leave it unchanged, and the command line reports 0, 1 and 2.
+const populated = fs.readFileSync(ledgerFile, 'utf8');
+assert.equal(add(root, runId, [write('nosource.jsonl', [{company: 'Late Co', title: 'Analyst'}])]).errors.length, 1);
+assert.equal(fs.readFileSync(ledgerFile, 'utf8'), populated, 'refused add leaves a populated ledger as it was');
+fs.writeFileSync(path.join(root, 'jobs.json'), JSON.stringify({schemaVersion: 1, jobs: []}));
+const cli = (cwd, ...args) => spawnSync(process.execPath, [fileURLToPath(new URL('./ledger.mjs', import.meta.url)), ...args], {cwd, encoding: 'utf8'});
+const cwd = fs.mkdtempSync(path.join(os.tmpdir(), 'ledger-cli-'));fs.cpSync(root, path.join(cwd, 'data'), {recursive: true});
+const cliFolder = path.join(cwd, 'data', 'reports', 'runs', runId), cliLedger = path.join(cliFolder, 'run-ledger.jsonl');
+assert.equal(cli(cwd, runId, 'add', path.join(cliFolder, 'nosource.jsonl')).status, 1, 'refused add exits 1');
+assert.equal(fs.readFileSync(cliLedger, 'utf8'), populated);
+assert.equal(cli(cwd, runId, 'set', path.join(cliFolder, 'back.jsonl')).status, 1, 'refused set exits 1');
+fs.writeFileSync(path.join(cliFolder, 'late.jsonl'), JSON.stringify({company: 'Late Co', title: 'Analyst', source: 'portal'}) + '\n');
+assert.equal(cli(cwd, runId, 'add', path.join(cliFolder, 'late.jsonl')).status, 0, 'accepted add exits 0');
+assert.equal(cli(os.tmpdir(), runId, 'add', path.join(cliFolder, 'late.jsonl')).status, 2, 'no jobs.json under ROOT exits 2');
+fs.rmSync(cwd, {recursive: true, force: true});
 
 fs.rmSync(root, {recursive: true, force: true});
 console.log('ledger tests passed');

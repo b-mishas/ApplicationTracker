@@ -4,6 +4,37 @@
 
 --------------------
 
+## 2026-11-30 — Ledger sameAs chains re-pointed; plan reduced to a path to shipping (Claude)[​](#f94c)[​](#3ax5)[​](#pza5)[​](#da4n)
+
+- app/ledger.mjs: when a line that others name in `sameAs` becomes a duplicate itself (A → B, then B → C), those lines are re-pointed to the new target, so no duplicate names another duplicate (Codex, reviewing the JobTracker port). Header documents exit codes 0/1/2; the routine and its pristine copy state them; SEARCH_WORKFLOW.md and INTERFACE_FOR_TRACKER.md updated. test-ledger.mjs: chain re-pointing, a refused add on a populated ledger, and command-line exit codes 0, 1 and 2. Full `npm test` exit 0.
+- User: the rehearsal's cloud task is deleted, and the two earlier ledger fixes are ported to JobTracker (own session).
+- PLAN.md rewritten: a "Path to shipping" (real JobTracker run, one final Claude and Codex rehearsal, packages, recipient trial; done items removed) and "Later, or only if needed" (batch C search fixes and the earlier planned improvements). The finished rehearsal to-do section and the completed M7 implementation plan were removed (git history keeps them). Roadmap links updated; a duplicated ROADMAP step 5 line removed.
+
+## 2026-11-30 — Fit shown as four labels on the 1–5 scale (Claude)[​](#r2n2)
+
+- User decision: keep the stored 1–5 scale and show labels: Great fit (5), Worth trying (4), Borderline (3), Probably not for me (1–2). Replaces the three-way verdict and its conversion (Codex review: a verdict could not choose between 4 and 5 or 1 and 2).
+- Setup prompt step 4: the scale is shown once, each number with its label and meaning; the user rates by number or label, whichever is easier (clickable options where the app offers them, otherwise numbered examples answered like "1: 4"); a bare Probably not for me becomes 1 or 2 from the profile scale. "Probably not for me" positions stay in the tracker (user). Profile §8, routine (fit frame and summary Fit column, Part B), CUSTOMIZE.md and their pristine copies updated; templates match, full `npm test` exit 0. Filled routine prompts need refreshing for the new Part B. Tracker labels are PLAN Later 4[​](#yu3w).
+
+## 2026-11-30 — Setup batch B from the rehearsal: interview pacing and structure (Claude)[​](#z5xt)
+
+- Setup prompt (and pristine copy): on a fresh setup only, a welcome message before the checks listing seven steps (bold title, one explanation line each, wording from the user), that progress is saved, and a CV request only when no CV is saved; a resumed setup says where it stands instead. Topic transitions say what was saved and what comes next and why, then questions under topic headings (Codex: not every message); the agent's task list uses the setup topics and ticks only what inspect shows saved.
+- Calibration asks the user for a three-way verdict; the agent turns it into the recorded number with the profile's fit scale (worth applying 5 if the scale's 5 fits, else 4; borderline 3; not for me 1 if the scale or a profile rule gives 1, else 2), shows it with a reason and keeps the user's correction. The 2/3 discussion rule stays. Employers start at about 10–15 in batches of about five, named employers first (CUSTOMIZE.md and copy too).
+- ROADMAP_SETUP: these four M3 items implemented (instructions only, unrehearsed); fresh-chat resume after every save point deferred (user: users continue in the same chat); the fictional-interview and geography-change acceptance tasks closed with M7.4 evidence (non-independent calibration recorded honestly, the one 2/3 crossing resolved by a general German-C1 rule; Munich added without asking for the CV again); a new open task tries batch B in the next rehearsal. Templates match; full `npm test` exit 0.
+
+## 2026-11-30 — Setup batch A from the rehearsal: settings table, task creation and check, no delete permission (Claude)[​](#5ckp)
+
+- Setup prompt step 9 (and pristine copy): final approval shows the operational settings as one table (employers, alerts, portals, look-back, schedule, timezone, model, folder), each row checked against the saved answers; a mismatch is a question.
+- Step 10 and guides/SETUP_CLAUDE.md (and copies): setup creates the task itself on a scheduler that runs on this computer, paused, with folder, model, schedule and prompt set, then lists it and compares it with the table; never a cloud routine; manual steps otherwise. setup-state.mjs accepts an optional task `model`, part of the approved configuration once recorded; tasks without it keep their fingerprints.
+- app/self-check.mjs: the storage probe reuses data/reports/self-check and the cleanup check is gone; step 1's test batch goes there too and is kept, so setup needs no delete permission (user decision). SETUP_WORKFLOW.md updated.
+- Codex review: commit() still deleted lock files, so the self-check now uses the store's `noDelete` lock path, which renames the lock and no longer purges earlier released locks (app/store.mjs; a `remove` seam lets tests observe deletions). guides/SETUP_CLAUDE.md (and copy) now say "the model from the approved settings table" instead of Sonnet. The only remaining deletion is a failed write's temporary file.
+- Tests: test-store-lock (noDelete calls no delete, released locks kept), test-portable (repeated self-check passes, renames its lock, missing root not created), test-setup-state (recording a model invalidates operation evidence). Full `npm test` exit 0. Prompt and guide changes are unrehearsed.
+- ROADMAP_SETUP: M7.5 and M7 closed; batch A recorded in M4, batch B added to M3 as open items. Findings: agent/orchestration/SETUP_REHEARSAL_FEEDBACK.md.
+
+## 2026-11-30 — M7.4 attended setup and recovery rehearsal passed (Claude)[​](#nv6z)[​](#w2pg)[​](#h4gc)[​](#u6x6)[​](#qaw6)[​](#rx26)
+
+- Sonnet 5.5, fictional candidate, rehearsal installation `SetupRehearsal-M7`, about 38 usage points (upper bound). Four chats: interview interrupted at calibration; fresh-chat resume with the Munich change to a finished setup (phase active, personalization ready); a routine stopped after source selection; the next chat continued that run (run-202611300834-av3i) the same day, took over setup discovery run-202611300657-bh39, imported 5 and carried 20 undecided finds. Scheduled operation stays unverified: no scheduled run.
+- Found and fixed: installed-prompt readback rejected scheduler whitespace (d7a1248). Open: the task's location and schedule, karriere.at missing as a portal, 3-day look-back, title-only imports with dead links, the LinkedIn fallback never exercised, and the interview feedback in agent/orchestration/SETUP_REHEARSAL_FEEDBACK.md (PLAN 6–7[​](#pza5)[​](#qdx8)). Evidence: `SetupRehearsal-M7-materials/EVIDENCE.md`. ROADMAP_SETUP marks M7.4 and the M5 takeover check done.
+
 ## 2026-11-30 — Installed prompt readback tolerates scheduler whitespace (Claude)[​](#g5x7)
 
 - Rehearsal finding: Claude's scheduler dropped the leading blank line and final line break of the routine, so setup-state.mjs reported scheduled operation unverified. The readback comparison now ignores line endings, leading blank lines and trailing whitespace; any other difference still fails. Exact Part B against the pristine routine is unchanged; configuration and operation fingerprints are unchanged, so existing approvals stay current.

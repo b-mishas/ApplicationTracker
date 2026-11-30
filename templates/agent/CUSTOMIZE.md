@@ -11,12 +11,12 @@ The agent has three layers. Only the first two are personal.
 | Tracker | `app/`, `data/` | Nobody (the tracker manages itself) | Only via the tracker's documented settings |
 
 ## What stays identical (Part B)
-Safety rules (no applying, no messages, no sign-in, Gmail read-only), work order and completion checklist, subagent and ledger rules, Gmail checkpointing, how postings are read, verification states (Reviewed / Title only / Open / Closed / Unverified), the fixed fit frame (whole numbers 1–5, 5 best, 3 or higher = relevant), the work-authorization check, deadline handling, duplicate rules, batch and import procedure, coverage checkpoint format and the summary format. These rules keep the agent compatible with the tracker. Changing them breaks imports or makes results unreliable.
+Safety rules (no applying, no messages, no sign-in, Gmail read-only), work order and completion checklist, subagent and ledger rules, Gmail checkpointing, how postings are read, verification states (Reviewed / Title only / Open / Closed / Unverified), the fixed fit frame (whole numbers 1–5, 5 best, 3 or higher = relevant; shown as Great fit, Worth trying, Borderline and Probably not for me), the work-authorization check, deadline handling, duplicate rules, batch and import procedure, coverage checkpoint format and the summary format. These rules keep the agent compatible with the tracker. Changing them breaks imports or makes results unreliable.
 
 ## What must be rewritten for each person
 - Part A: name, one-line description, folder path, Gmail label, time zone, summary language.
 - Profile §1–§10: everything. Pay most attention to §2 (role families and levels), §4 (countries), §6 (confirmed gaps and what is bridgeable) and §8 (fit scale and calibration examples) — these decide the fit ratings.
-- Employer list: your own 20–40 employers with priorities.
+- Employer list: your own employers with priorities (setup starts with about 10–15 and can add more).
 - Tracker settings contain only Excel export language. Search groups/geography belong in the profile, not a second tracker list. Dates use local computer time; hosted imports use process TZ matching Part A.
 
 ## Where each profile section is used by the routine

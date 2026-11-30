@@ -56,8 +56,8 @@ Keeps every vacancy found from being lost between steps, sessions and interrupte
 - ✅ Watch scheduled searches (JobTracker, 23 and 27 Nov): `--open` agreed with Not done both times, nothing dropped was lost; USD 4.71 and 10.11[​](#3rpd)
 - ✅ Ledger written by a tested script (`app/ledger.mjs`, from JobTracker), after the 27 Nov lead kept it with one-off scripts[​](#49e8)
 - ⬜ One scheduled run that writes its ledger only through `ledger.mjs`[​](#2cd2)
-- ⬜ Re-rating rule in code, only if a run shows `reassess` finds are not rated again ([PLAN.md](PLAN.md#planned-improvements) item 2[​](#h3z5))[​](#a8um)
-- ⬜ Recognise a LinkedIn alert and the employer posting of one job as the same vacancy ([PLAN.md](PLAN.md#planned-improvements) item 3[​](#nns3))[​](#ar7k)
+- ⬜ Re-rating rule in code, only if a run shows `reassess` finds are not rated again ([PLAN.md](PLAN.md#later-or-only-if-needed) item 2[​](#h3z5))[​](#a8um)
+- ⬜ Later: recognise a LinkedIn alert and the employer posting of one job as the same vacancy ([PLAN.md](PLAN.md#later-or-only-if-needed) item 3[​](#nns3))[​](#ar7k)
 
 ## 6. ✅ Rehearsals with fictional candidates[​](#6x6t)
 
@@ -85,16 +85,16 @@ Readiness refinements keep descriptive identity separate from search dependencie
 
 ## 9. Search quality measurement[​](#eg5n)
 
-Measure what a run finds against independently checked listings, not only what it reports: the smallest model against the middle one on simple, paginated and JavaScript-heavy career sites, and fixed regression cases that earlier rehearsals missed. This decides which model may read which source. Open ([PLAN.md](PLAN.md#planned-improvements) items 4 and 5[​](#5zxy)[​](#w48b)).
+Measure what a run finds against independently checked listings, not only what it reports: the smallest model against the middle one on simple, paginated and JavaScript-heavy career sites, and fixed regression cases that earlier rehearsals missed. This decides which model may read which source. Open ([PLAN.md](PLAN.md#later-or-only-if-needed) items 5 and 6[​](#5zxy)[​](#w48b)).
 
 ## 10. Direct job-board fetching[​](#nfb9)
 
-A script that reads supported applicant-tracking systems (Greenhouse, Lever, Workday and others) through their public endpoints without a browser, as JobTracker's `fetch-boards.mjs` does. It needs durable pending finds before IDs count as seen, explicit partial status at page limits, and no closure inferred from absence. Deferred ([PLAN.md](PLAN.md#planned-improvements) item 6[​](#3v92)).
+A script that reads supported applicant-tracking systems (Greenhouse, Lever, Workday and others) through their public endpoints without a browser, as JobTracker's `fetch-boards.mjs` does. It needs durable pending finds before IDs count as seen, explicit partial status at page limits, and no closure inferred from absence. Deferred ([PLAN.md](PLAN.md#later-or-only-if-needed) item 7[​](#3v92)).
 
 ## 11. Shipping to recipients[​](#2c93)
 
-From working package to something a non-technical friend can install alone: a visual check of the guide, a clean extraction on a real Mac, one scheduled search in each supported assistant, and an unaided setup by a recipient. Then publish. Open ([PLAN.md](PLAN.md#before-shipping), Before shipping).
+From working package to something a non-technical friend can install alone: a visual check of the guide, a clean extraction on a real Mac, one scheduled search in each supported assistant, and an unaided setup by a recipient. Then publish. Open ([PLAN.md](PLAN.md#path-to-shipping), Path to shipping).
 
 ## 12. Safe updates and recovery[​](#7b5v)
 
-Updating a personalised installation to a new package without losing its profile, data or filled Part A; restoring from backups; and signed launchers so operating systems trust the starters. Open ([PLAN.md](PLAN.md#planned-improvements), Later[​](#79fh)).
+Updating a personalised installation to a new package without losing its profile, data or filled Part A; restoring from backups; and signed launchers so operating systems trust the starters. Open ([PLAN.md](PLAN.md#later-or-only-if-needed), item 11[​](#79fh)).
