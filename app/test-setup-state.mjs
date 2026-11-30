@@ -207,7 +207,13 @@ try{
  await put('data/reports/probe.json',{ok:false,results:[]});assert.equal((await inspectSetup(root,next)).scheduledOperationVerified,false);
  await put('data/reports/probe.json',{ok:true,results:[{name:'Storage and backup',ok:true}]});
  await put(next.task.promptEvidence,'drift');assert.equal((await inspectSetup(root,next)).scheduledOperationVerified,false);
- await put(next.task.promptEvidence,await fs.readFile(path.join(root,'agent/ROUTINE_PROMPT.filled.md'),'utf8'));
+ const installed=await fs.readFile(path.join(root,'agent/ROUTINE_PROMPT.filled.md'),'utf8');
+ // The scheduler may drop the leading blank line and the final line break and change line endings; wording changes still fail.
+ for(const [name,variant] of [['CRLF line endings',installed.replace(/\r?\n/g,'\r\n')],['leading blank line','\n'+installed],['no final line break',installed.trimEnd()]]){
+  await put(next.task.promptEvidence,variant);assert.equal((await inspectSetup(root,next)).scheduledOperationVerified,true,`readback with ${name} should verify`);
+ }
+ await put(next.task.promptEvidence,installed.replace('## Part B','## Part  B'));assert.equal((await inspectSetup(root,next)).scheduledOperationVerified,false);
+ await put(next.task.promptEvidence,installed);assert.equal((await inspectSetup(root,next)).scheduledOperationVerified,true);
  next.verification.context='interactive';assert.equal((await inspectSetup(root,next)).scheduledOperationVerified,false);next.verification.context='scheduled';
  const mounted=path.join(root,'mounted');await fs.mkdir(mounted);
  for(const dir of ['profile','agent','data'])await fs.cp(path.join(root,dir),path.join(mounted,dir),{recursive:true});

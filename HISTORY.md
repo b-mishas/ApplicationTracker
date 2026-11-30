@@ -4,6 +4,12 @@
 
 --------------------
 
+## 2026-11-30 — Installed prompt readback tolerates scheduler whitespace (Claude)[​](#g5x7)
+
+- Rehearsal finding: Claude's scheduler dropped the leading blank line and final line break of the routine, so setup-state.mjs reported scheduled operation unverified. The readback comparison now ignores line endings, leading blank lines and trailing whitespace; any other difference still fails. Exact Part B against the pristine routine is unchanged; configuration and operation fingerprints are unchanged, so existing approvals stay current.
+- Setup prompt step 10 (and pristine copy) explains the tolerance and lists the task's model among the final installation details. SETUP_WORKFLOW.md updated. User feedback from the rehearsal so far: agent/orchestration/SETUP_REHEARSAL_FEEDBACK.md.
+- test-setup-state.mjs: tolerated readback verifies, a changed word fails; it fails against the previous helper. Full `npm test` exit 0.
+
 ## 2026-11-29 — Hide Actions in Applied and Interviews defaults[​](#6wtd)
 
 - Ported JobTracker 2fb9b404486a6ff036551eeb95f25449903fb734: Applied and Interviews omit Actions by default; Columns can enable it and Reset restores the preset default. Version 4 upgrades exact former default selections once, preserving custom selections, widths, order and sorting. No inventory/schema change or live migration.

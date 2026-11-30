@@ -49,6 +49,8 @@ async function reference(root,ref){
  assert(rel && !rel.startsWith('..') && !path.isAbsolute(rel),'Evidence escapes ROOT');
  return target;
 }
+// Schedulers drop the leading blank line and final line break (Claude, 2026-11-30 rehearsal); line endings may change too.
+const installedText=text=>text.replace(/\r\n?/g,'\n').replace(/^(?:[ \t]*\n)+/,'').trimEnd();
 export async function setupSnapshot(root){
  const profile=await optional(path.join(root,'profile/candidate_profile.md')) || '';
  const filled=await optional(path.join(root,'agent/ROUTINE_PROMPT.filled.md')) || '';
@@ -80,7 +82,7 @@ export async function setupSnapshot(root){
  const suitabilityBasis=digest({backgroundInputs,topics:['roles','seniority','geography'].map(id=>fingerprints[id]),rules:[sections[7]||null,sections[9]||null]});
  // Listing readers filter before returning finds; relaxing §7/§9 must revisit uncaptured openings.
  const scopeParts={search:digest({backgroundInputs,topics:['roles','seniority','geography','sources'].map(id=>fingerprints[id]),rules:[sections[7]||null,sections[9]||null],searchSettings}),employers:Object.fromEntries((employers||[]).map(e=>[e.Company,digest(e)]))};
- return {fingerprints,scope:digest(scopeParts),scopeParts,assessmentBasis,suitabilityBasis,promptValid,profileValid:!!profile && !profileProblems.length,profileProblems,sectionIds:Object.keys(sections).map(Number),linkedinDirectDisabled:/LinkedIn direct reading:\s*disabled/i.test(sections[10]||''),promptFingerprint:filled?hash(filled):null,root:await fs.realpath(root)};
+ return {fingerprints,scope:digest(scopeParts),scopeParts,assessmentBasis,suitabilityBasis,promptValid,profileValid:!!profile && !profileProblems.length,profileProblems,sectionIds:Object.keys(sections).map(Number),linkedinDirectDisabled:/LinkedIn direct reading:\s*disabled/i.test(sections[10]||''),promptFingerprint:filled?hash(filled):null,installedPromptFingerprint:filled?hash(installedText(filled)):null,root:await fs.realpath(root)};
 }
 export function validateSetup(state){
  assert(record(state) && state.schemaVersion===1,'Unsupported or malformed setup state; preserve it and recover explicitly');
@@ -172,7 +174,7 @@ export async function inspectSetup(root,state,{progress=true}={}){
   if(v){
    assert(v.operation===operation && v.context==='scheduled','Verification operation/context is stale');
    assert(task,'Missing installed task identity/schedule/ROOT');
-   assert(hash(await fs.readFile(await reference(root,state.task.promptEvidence),'utf8'))===snapshot.promptFingerprint,'Installed prompt differs');
+   assert(hash(installedText(await fs.readFile(await reference(root,state.task.promptEvidence),'utf8')))===snapshot.installedPromptFingerprint,'Installed prompt differs');
    assert(v.gmail==='verified','Required Gmail access unverified');
    const report=await read(await reference(root,v.importReport));
    assert(report.exitCode===0 && report.status==='imported','Successful non-dry-run import report required');
