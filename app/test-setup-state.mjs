@@ -218,11 +218,11 @@ try{
  await put('data/reports/probe.json',{ok:true,results:[{name:'Storage and backup',ok:true}]});
  await put(next.task.promptEvidence,'drift');assert.equal((await inspectSetup(root,next)).scheduledOperationVerified,false);
  const installed=await fs.readFile(path.join(root,'agent/ROUTINE_PROMPT.filled.md'),'utf8');
- // The scheduler may drop the leading blank line and the final line break and change line endings; wording changes still fail.
- for(const [name,variant] of [['CRLF line endings',installed.replace(/\r?\n/g,'\r\n')],['leading blank line','\n'+installed],['no final line break',installed.trimEnd()]]){
+ // The scheduler may reformat Markdown whitespace and table padding; wording changes still fail.
+ for(const [name,variant] of [['CRLF line endings',installed.replace(/\r?\n/g,'\r\n')],['leading blank line','\n'+installed],['no final line break',installed.trimEnd()],['extra blank lines and indentation',installed.replace(/\n## /g,'\n\n  ## ')],['padded table',installed.replace(/\| --- \|/g,'| ------- |')]]){
   await put(next.task.promptEvidence,variant);assert.equal((await inspectSetup(root,next)).scheduledOperationVerified,true,`readback with ${name} should verify`);
  }
- await put(next.task.promptEvidence,installed.replace('## Part B','## Part  B'));assert.equal((await inspectSetup(root,next)).scheduledOperationVerified,false);
+ await put(next.task.promptEvidence,installed.replace('## Part B','## Part C'));assert.equal((await inspectSetup(root,next)).scheduledOperationVerified,false);
  await put(next.task.promptEvidence,installed);assert.equal((await inspectSetup(root,next)).scheduledOperationVerified,true);
  // A recorded model is part of the confirmed installation: recording or changing it needs fresh approval and verification.
  const operationWithoutModel=(await inspectSetup(root,next)).operation;assert.ok(operationWithoutModel);

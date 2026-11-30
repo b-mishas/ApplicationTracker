@@ -49,8 +49,8 @@ async function reference(root,ref){
  assert(rel && !rel.startsWith('..') && !path.isAbsolute(rel),'Evidence escapes ROOT');
  return target;
 }
-// Schedulers drop the leading blank line and final line break (Claude, 2026-11-30 rehearsal); line endings may change too.
-const installedText=text=>text.replace(/\r\n?/g,'\n').replace(/^(?:[ \t]*\n)+/,'').trimEnd();
+// Schedulers reformat Markdown (blank lines, indentation, table padding, line endings; Claude 2026-11-30 rehearsals), so compare wording only.
+const installedText=text=>text.replace(/-{3,}/g,'---').replace(/\s+/g,'');
 export async function setupSnapshot(root){
  const profile=await optional(path.join(root,'profile/candidate_profile.md')) || '';
  const filled=await optional(path.join(root,'agent/ROUTINE_PROMPT.filled.md')) || '';

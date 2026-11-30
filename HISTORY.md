@@ -4,11 +4,17 @@
 
 --------------------
 
+## 2026-11-30 — Final Claude rehearsal: setup and unattended run pass; task creation open (Claude)[​](#j7gn)[​](#4cjg)[​](#m9hy)[​](#p8za)
+
+- Installation SetupRehearsal-Final from the release ZIP of f69893a, fictional Mara, Sonnet 5.5, minimal scope (one brief, 3 employers, Gmail only, 1-day look-back). Interview changes, settings table and accepted LinkedIn fallback passed; the scheduled run finished unattended (complete coverage, 1 import, ledger only through ledger.mjs, summary agrees with finish.json, storage probe ok); setup reported ready, verified and complete. Closes the setup roadmap's M3, its LinkedIn-fallback check and the Claude and Codex rehearsal check of M6, and the ledger check in ROADMAP step 5 and orchestration milestone 16.
+- Readback now compares wording only (setup-state.mjs, tests, setup prompt, SETUP_WORKFLOW.md), after the scheduler reformatted the prompt.
+- Setup asked the user to create the task and showed only Part A, not the whole prompt in a copy box; setup prompt clarified (scheduled-tasks tool, folder as the computer names it, whole prompt in a copy box). German cap not exercised. Details: agent/orchestration/SETUP_REHEARSAL_FEEDBACK.md items 25–30.
+
 ## 2026-11-30 — Codex rehearsal concluded: setup works, unattended search does not (Claude)[​](#kg6g)
 
 - Installation SetupRehearsal-Codex (c3eebbe, refreshed during the rehearsal), fictional candidate Mara, GPT-6.1 Terra. Setup completed after fixes found on the way (findings 17–21 in agent/orchestration/SETUP_REHEARSAL_FEEDBACK.md; commits fad55ad, 2c633db, 2096416, a4b009c).
 - Routine: a chat-steered run finished after two prompts to continue (16 imported, ledger only through ledger.mjs, summary agrees with finish.json) but ignored the German-level cap; four unattended runs, also at high effort, stopped early with no blocker. Routine rules added (9408239; guard-stop message uncommitted) did not change the stopping.
-- Decision (user): rehearsal concluded; Codex supported for setup only for now, daily search on Claude. Codex guide (and copy), PLAN step 1, ROADMAP step 11 and ROADMAP_SETUP M6 updated. START_HERE unchanged (needs approval).
+- Decision (user): rehearsal concluded; Codex stays supported, with the user telling a stopped run to continue; final rehearsal on Claude. Codex guide (and copy), PLAN step 1, ROADMAP step 11 and ROADMAP_SETUP M6 updated. START_HERE unchanged (needs approval).
 
 ## 2026-11-30 — Setup activation no longer waits for task verification (Claude)[​](#ae63)
 

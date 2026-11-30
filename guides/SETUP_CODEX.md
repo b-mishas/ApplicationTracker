@@ -29,7 +29,7 @@ Sidebar → *Automations* → *New automation* → name "Daily job search" → p
 - **The Coverage line at the end of the summary** shows how many alerts, employers and portals were due and how many were checked. "Not done: nothing" means the run was complete.
 
 ## Limits to expect
-- **Daily search unattended:** in our November 2026 test, Codex completed setup, but its scheduled searches stopped early, before searching, every time (GPT-6.1 Terra, medium and high effort). Until that changes, run the daily search with Claude, or run it in a Codex chat and say "continue" when it stops.
+- **Daily search unattended:** in our November 2026 test, Codex completed setup, but its scheduled searches stopped early, before searching, every time (GPT-6.1 Terra, medium and high effort). Until that changes, check each run: if its chat ends without the summary, say "continue" there, again if needed, until the summary appears. Two prompts were enough in our test.
 - **LinkedIn:** LinkedIn job pages need a signed-in browser. If your Codex setup has no browser that can use your LinkedIn sign-in, LinkedIn roles stay "Unverified" unless the employer's own page is found. They are still listed in the summary.
 - **Use local execution:** select the actual installation folder rather than an isolated worktree. A Git repository is allowed; verify that a test run writes into the data folder your browser tracker uses.
 - **Permissions:** with "ask before acting" modes, unattended runs pause. Prefer the narrowest mode that works unattended inside the project folder.

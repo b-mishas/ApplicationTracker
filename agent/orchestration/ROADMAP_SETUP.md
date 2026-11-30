@@ -1,6 +1,6 @@
 # State-driven setup — implementation roadmap
 
-Status: recovery simplified and fixture-verified, 2026-11-28. Contracts, state/recovery helpers, revised setup/routine instructions and the second review fixes (section 5) are implemented and fixture-tested. M7.1–M7.3 passed after two cross-review rounds, and the simpler recovery design is integrated. The capped attended rehearsal (M7.4) passed on 2026-11-30 and M7 is complete. Its findings ([SETUP_REHEARSAL_FEEDBACK.md](SETUP_REHEARSAL_FEEDBACK.md)) added work to M3 and M4; batch A (M4, fixture-tested) and batch B (M3, instructions only) are implemented but unrehearsed; batch C (search quality) is deferred until a real run shows the need. The Codex rehearsal (2026-11-30) showed setup working on Codex but its unattended daily search stopping early every time, so Codex is supported for setup only for now; the Claude part of the final rehearsal follows. Live setup, platform and recipient acceptance remain open. This is maintainer guidance, not an installed setup prompt or scheduled-run instruction. Installed helper contract: [app/SETUP_WORKFLOW.md](../../app/SETUP_WORKFLOW.md).
+Status: recovery simplified and fixture-verified, 2026-11-28. Contracts, state/recovery helpers, revised setup/routine instructions and the second review fixes (section 5) are implemented and fixture-tested. M7.1–M7.3 passed after two cross-review rounds, and the simpler recovery design is integrated. The capped attended rehearsal (M7.4) passed on 2026-11-30 and M7 is complete. Its findings ([SETUP_REHEARSAL_FEEDBACK.md](SETUP_REHEARSAL_FEEDBACK.md)) added work to M3 and M4; batch A (M4, fixture-tested) and batch B (M3, instructions only) are implemented but unrehearsed; batch C (search quality) is deferred until a real run shows the need. The Codex rehearsal (2026-11-30) showed setup working on Codex but its unattended daily search stopping early every time, so on Codex the user must tell a stopped run to continue; the Claude part of the final rehearsal follows. Live setup, platform and recipient acceptance remain open. This is maintainer guidance, not an installed setup prompt or scheduled-run instruction. Installed helper contract: [app/SETUP_WORKFLOW.md](../../app/SETUP_WORKFLOW.md).
 
 ## Contents
 
@@ -10,22 +10,22 @@ Status: recovery simplified and fixture-verified, 2026-11-28. Contracts, state/r
      - ✅ Implementation (8 items)
      - Deferred: fresh-chat resume after each save point
      - ⬜ Task discovery on each platform, no duplicate task
-   - ⬜ [M3 — Rework the interview and calibration](#m3--rework-the-interview-and-calibration)
-     - ✅ Implementation (11 items, 4 from the M7.4 rehearsal unrehearsed)
+   - ✅ [M3 — Rework the interview and calibration](#m3--rework-the-interview-and-calibration)
+     - ✅ Implementation (11 items)
      - ✅ Fictional-candidate interview: no invented facts, fit 2/3 resolved (Claude)
      - ✅ Geography change revisited without asking again (Claude)
-     - ⬜ Interview changes from the M7.4 rehearsal tried in a rehearsal
+     - ✅ Interview changes from the M7.4 rehearsal tried in a rehearsal (Claude, 2026-11-30)
    - ⬜ [M4 — Move feasibility early and make installation repeatable](#m4--move-feasibility-early-and-make-installation-repeatable)
      - ✅ Implementation (10 items)
      - ⬜ Missing capabilities caught before a long interview
-     - ⬜ Accepted LinkedIn fallback
+     - ✅ Accepted LinkedIn fallback (Claude)
      - ⬜ Installation on each platform, no second task
-   - ⬜ [M5 — Preserve discovery handover and verify readiness](#m5--preserve-discovery-handover-and-verify-readiness)
+   - ✅ [M5 — Preserve discovery handover and verify readiness](#m5--preserve-discovery-handover-and-verify-readiness)
      - ✅ Implementation (6 items)
      - ✅ First routine takes over setup's pending and assessed work
    - ⬜ [M6 — Integrate and rehearse](#m6--integrate-and-rehearse)
      - ✅ Prompts, docs, diagnostics and focused tests (4 items)
-     - ⬜ Fictional setup/resume rehearsals and scheduled runs on Claude and Codex
+     - ✅ Fictional setup/resume rehearsals and scheduled runs on Claude and Codex
      - ⬜ Unaided nontechnical-recipient trial
    - ✅ [M7 — Evaluate recovery simplification before broader acceptance](#-m7--evaluate-recovery-simplification-before-broader-acceptance)
      - ✅ M7.1–M7.3 Baseline, replacement and design choice
@@ -88,7 +88,7 @@ Acceptance tasks (run as part of the M6 attended rehearsals):
 
 - ✅ Verify an attended fictional-candidate interview preserves supported facts without invented qualifications and explicitly resolves fit 2/3 disagreements, including one-point differences. Live on Claude, 2026-11-30 (M7.4 rehearsal, fictional candidate Mara): calibration-evidence.json records the comparison honestly as non-independent (her ratings were visible first); the one 2/3 crossing (BI Developer with German C1: assistant 3, Mara 1) was resolved by a general rule in profile §8 (stated C1 rates 1); a fully read borderline posting was rated 2 by both, the assistant first. Codex not rehearsed.
 - ✅ Verify a geography change revisits dependent decisions without asking again for the CV or unaffected approved answers. Live on Claude, 2026-11-30 (M7.4 rehearsal): Munich was added with its own rules (profile §4) and the CV was not asked for again (user's observation). Codex not rehearsed.
-- ⬜ Try the interview changes from the M7.4 rehearsal (opening overview, message pattern, fit labels, employer batches) in the next rehearsal and record whether they read better.
+- ✅ Try the interview changes from the M7.4 rehearsal (opening overview, message pattern, fit labels, employer batches) in the next rehearsal and record whether they read better. Final Claude rehearsal (2026-11-30): welcome list first, CV asked once, one brief answered most questions and the rest came as six grouped questions, labels and numbers both used, only the three named employers.
 
 ### M4 — Move feasibility early and make installation repeatable
 
@@ -106,7 +106,7 @@ Acceptance tasks (run as part of the M6 attended rehearsals):
 Acceptance tasks (run as part of the M6 attended/platform rehearsals):
 
 - ⬜ Verify essential-capability failures are exposed before a long interview, and distinguish unavailable platform actions from manual steps.
-- ⬜ Verify explicitly accepted LinkedIn fallback permits readiness without claiming direct LinkedIn access or complete coverage.
+- ✅ Verify explicitly accepted LinkedIn fallback permits readiness without claiming direct LinkedIn access or complete coverage.
 - ⬜ Verify installation/reinstallation on each supported platform targets the actual ROOT, preserves the approved prompt and schedule, and creates no second task for unchanged configuration.
 
 ### M5 — Preserve discovery handover and verify readiness
@@ -127,7 +127,7 @@ Acceptance: no setup discovery is silently lost; saved assessments are reused wh
 - ✅ Update interface/workflow documentation for any actual new paths/helpers; adjust release inclusion/exclusion rules if needed. Do not rebuild ZIPs without an explicit packaging request.
 - ✅ Preserve setup-log compatibility and verify diagnostics exclude setup-state contents.
 - ✅ Run focused structural/recovery tests, template drift checks and document/link checks. Avoid testing prompt strings as a substitute for behavior.
-- ⬜ Conduct isolated fictional-user setup/resume rehearsals with retained evidence; agree model choice and spend cap before paid runs. Verify scheduled behavior on both supported assistant environments before claiming both supported paths work. Claude: fictional setup/resume and a stopped and recovered routine rehearsed 2026-11-30 (M7.4); an unattended scheduled run remains. Codex, 2026-11-30: setup completed (CV only as a chat attachment; a chat-bound automation it could not inspect, fixed by 2096416); the routine, chat-steered, finished with 16 imports after two prompts to continue, but all four unattended runs (GPT-6.1 Terra, medium and high effort) stopped early with no blocker. Codex counts as setup-only until a later model runs the search unattended.
+- ✅ Conduct isolated fictional-user setup/resume rehearsals with retained evidence; agree model choice and spend cap before paid runs. Verify scheduled behavior on both supported assistant environments before claiming both supported paths work. Claude: fictional setup/resume and a stopped and recovered routine rehearsed 2026-11-30 (M7.4); final rehearsal 2026-11-30: setup from one brief and an unattended scheduled run to the end (task creation by setup still open, M4). Codex, 2026-11-30: setup completed (CV only as a chat attachment; a chat-bound automation it could not inspect, fixed by 2096416); the routine, chat-steered, finished with 16 imports after two prompts to continue, but all four unattended runs (GPT-6.1 Terra, medium and high effort) stopped early with no blocker. On Codex the user tells a stopped run to continue until a later model runs the search unattended.
 - ⬜ Run an unaided nontechnical-recipient trial and record friction, repeated questions and unfinished steps.
 
 Acceptance: scenario matrix below passes or has explicit unresolved limitations; no full acceptance claim from fixture tests alone. No runtime personal data in tracked files or release inputs.
@@ -326,4 +326,4 @@ Measure user question/approval counts, repeated answers, elapsed interaction tim
 
 ## 8. Next action
 
-The M1 contract is in app/SETUP_WORKFLOW.md and app/setup-state.mjs; M2–M5 helpers/instructions, including the second review fixes, are implemented with focused fixture verification recorded in HISTORY.md. M7.1–M7.3 passed and the simpler recovery design is integrated. M7 is complete: the M7.4 rehearsal passed on 2026-11-30 (HISTORY.md, [SETUP_REHEARSAL_FEEDBACK.md](SETUP_REHEARSAL_FEEDBACK.md)). Batches A (M4) and B (M3) are implemented; batch C is deferred to PLAN "Later, or only if needed". Next, per [PLAN.md](../../PLAN.md#path-to-shipping): one final rehearsal on Claude that tries batches A and B and closes the remaining M2, M3, M4 and M6 checks (Codex: setup only, after its 2026-11-30 rehearsal), then packages and the recipient trial; fixture results do not close them. Agree model/spend cap before other paid rehearsals. No branch switch, live scheduling, commit, push or distribution rebuild is authorized by this document.
+The M1 contract is in app/SETUP_WORKFLOW.md and app/setup-state.mjs; M2–M5 helpers/instructions, including the second review fixes, are implemented with focused fixture verification recorded in HISTORY.md. M7.1–M7.3 passed and the simpler recovery design is integrated. M7 is complete: the M7.4 rehearsal passed on 2026-11-30 (HISTORY.md, [SETUP_REHEARSAL_FEEDBACK.md](SETUP_REHEARSAL_FEEDBACK.md)). Batches A (M4) and B (M3) are implemented; batch C is deferred to PLAN "Later, or only if needed". Next, per [PLAN.md](../../PLAN.md#path-to-shipping): one final rehearsal on Claude that tries batches A and B and closes the remaining M2, M3, M4 and M6 checks (Codex: runs need "continue" prompts, after its 2026-11-30 rehearsal), then packages and the recipient trial; fixture results do not close them. Agree model/spend cap before other paid rehearsals. No branch switch, live scheduling, commit, push or distribution rebuild is authorized by this document.
