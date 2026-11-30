@@ -4,6 +4,11 @@
 
 --------------------
 
+## 2026-11-30 — Read the setup prompt completely (Codex)[​](#c7vm)
+
+START_HERE requests contiguous reads of at most 20,000 characters through END OF SETUP PROMPT, with smaller reads after truncation. Setup repeats that instruction and wraps long lines; pristine copy matches. Template checks verify the marker, line lengths and starter. Tests passed; live setup loading untested.
+
+
 ## 2026-11-30 — Preserve newer pending finds across same-minute runs (Codex)[​](#v8kx)
 
 Capture-check orders timestamped ledgers by manifest startedAt rather than random run suffixes. Equal timestamps and missing timestamps in same-minute run folders produce an open repair item instead of certifying completion. Regression covers reversed suffixes, equal times and missing times. Capture-check and finish-run tests passed; no live records changed.

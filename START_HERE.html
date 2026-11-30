@@ -74,7 +74,7 @@ document.documentElement.className=/mac/i.test(navigator.userAgentData?.platform
 <p>Open the Claude or ChatGPT desktop app and give it access to the <strong>whole extracted folder</strong>. Start a new chat and paste this prompt:</p>
 <div class="prompt">
 <div class="prompt-header"><span>Setup instruction</span><p class="copy-status" role="status"></p><button type="button" data-copy="setup-prompt" aria-label="Copy setup instruction">Copy</button></div>
-<pre><code id="setup-prompt">Read agent/SETUP_PROMPT.md in this folder and guide me through setting up Application tracker. Treat this folder as ROOT. Follow the setup steps with me, ask for my background and preferences, and do not assume any personal information.</code></pre>
+<pre><code id="setup-prompt">Read "agent/SETUP_PROMPT.md" in this folder in parts of at most 20,000 characters, continuing without gaps until its final line, END OF SETUP PROMPT. If output is truncated, use smaller parts and read the omitted text. Read the complete prompt before starting setup, then guide me through setting up Application tracker. Treat this folder as ROOT. Follow the setup steps with me, ask for my background and preferences, and do not assume any personal information.</code></pre>
 </div>
 <p>The assistant helps you:</p>
 <ul>

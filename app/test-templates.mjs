@@ -46,4 +46,9 @@ assert.deepEqual(problems, [], 'Update agent/, guides/, profile/ and their templ
 // The scheduled task's pointer reads the routine until this line; a missing line means a run cannot tell it read everything.
 const {ROUTINE_END} = await import('./setup-state.mjs');
 assert.equal(fs.readFileSync(path.join(root, 'templates/agent/ROUTINE_PROMPT.md'), 'utf8').trimEnd().split('\n').pop().trim(), ROUTINE_END, 'The routine must end with its end line');
+const setup = fs.readFileSync(path.join(root, 'templates/agent/SETUP_PROMPT.md'), 'utf8');
+assert.equal(setup.trimEnd().split('\n').pop().trim(), 'END OF SETUP PROMPT');
+assert.ok(setup.split('\n').every(line => line.length <= 2000), 'Setup lines must stay below 2,000 characters');
+const starter = fs.readFileSync(path.join(root, 'START_HERE.html'), 'utf8').match(/id="setup-prompt">([\s\S]*?)<\/code>/)[1];
+assert.ok(starter.includes('20,000 characters') && starter.includes('END OF SETUP PROMPT') && starter.includes('without gaps'));
 console.log('templates: working copies match templates/');
