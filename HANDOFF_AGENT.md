@@ -17,11 +17,11 @@ main, tracking origin/main; not pushed, remote/CI unverified. Recent commits: 6c
 
 ## Verification
 
-Full `npm test` exit 0 after each change; templates match. Codex reviewed the pointer change; its finding (whitespace removal hid label and path changes) is fixed. No scheduled run with the pointer yet.
+Full `npm test` exit 0 after each change; templates match. Codex reviewed the pointer change; its finding (whitespace removal hid label and path changes) is fixed. A scheduled run read the routine file through the pointer and passed the guard.
 
 ## Next action
 
-- The rehearsal task in SetupRehearsal-Final ("Daily job search", weekdays 07:45 Europe/Vienna) is switched on; its first run on 1 Dec shows whether a run follows the pointer. Setup state there still records the old task ID until setup finishes verification.
+- Pointer verified (2026-11-30): a scheduled run of the rehearsal task read the routine file and passed the guard; the user stops it and pauses the task.
 - Build and test the packages (PLAN 1[​](#5dwj)), then the recipient trial (PLAN 2[​](#7qwh)).
 - Push on request.
 

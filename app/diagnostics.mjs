@@ -34,7 +34,8 @@ function runLog(log) {
 }
 
 export function diagnostics(root, runs = 5) {
-  const app = path.join(root, '..'), info = readJson(path.join(app, 'BUILD_INFO.json')) || readJson(path.join(app, 'package.json')) || {};
+  // Releases keep BUILD_INFO.json and package.json in app/; the source checkout keeps them at its root.
+  const install = path.join(root, '..'), info = ['app/BUILD_INFO.json', 'BUILD_INFO.json', 'app/package.json', 'package.json'].reduce((found, name) => found || readJson(path.join(install, name)), null) || {};
   const setup = readJson(path.join(root, 'reports', 'setup-log.json'));
   const folder = path.join(root, 'reports', 'runs'), reports = path.join(root, 'reports');
   const names = fs.existsSync(folder) ? fs.readdirSync(folder).filter(n => fs.statSync(path.join(folder, n)).isDirectory()).sort().slice(-runs) : [];

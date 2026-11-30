@@ -3,6 +3,7 @@ import {applyEntryChanges} from './entry-editor.mjs';
 import http from 'node:http';
 import {validColumnWidths,PRESET_COLUMNS} from './column-layout.mjs';
 import {readFile} from 'node:fs/promises';
+import {existsSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
 import path from 'node:path';
 import {commit, revision, STATUSES, ConflictError, BusyError, writeJsonAtomic} from './store.mjs';
@@ -15,10 +16,12 @@ import {isDeepStrictEqual} from 'node:util';
 import {calendarDate} from './settings.mjs';
 import {updateStage,validStageDate,validateMilestones,effectiveStatus,interviewDetails,StatusHistoryError} from './status-history.mjs';
 const root=path.dirname(fileURLToPath(import.meta.url));
+// Releases keep package files and node_modules in app/ so the package root stays tidy; the source checkout keeps them one level up.
+const packageFile=name=>existsSync(path.join(root,name))?path.join(root,name):path.join(root,'..',name);
 // The package is the version authority; release builds additionally stamp their build time.
-const {version}=JSON.parse(await readFile(path.join(root,'../package.json'),'utf8'));
+const {version}=JSON.parse(await readFile(packageFile('package.json'),'utf8'));
 let builtAt=null;
-try{const build=JSON.parse(await readFile(path.join(root,'../BUILD_INFO.json'),'utf8'));if(build.version===version)builtAt=build.builtAt??null;}catch(error){if(error.code!=='ENOENT')throw error;}
+try{const build=JSON.parse(await readFile(packageFile('BUILD_INFO.json'),'utf8'));if(build.version===version)builtAt=build.builtAt??null;}catch(error){if(error.code!=='ENOENT')throw error;}
 let port=Number(process.env.PORT??8765), origin=`http://127.0.0.1:${port}`;
 const installation=crypto.createHash('sha256').update(root+'\0'+dataRoot).digest('hex');
 class NotFound extends Error{}
@@ -189,7 +192,7 @@ const server=http.createServer(async(req,res)=>{
   }
   const files={'/entry-editor.mjs':'entry-editor.mjs','/entry-form.mjs':'entry-form.mjs','/':'index.html','/index.html':'index.html','/app.js':'app.js','/column-layout.mjs':'column-layout.mjs','/view-model.mjs':'view-model.mjs','/group-colours.mjs':'group-colours.mjs','/status-history.mjs':'status-history.mjs','/style.css':'style.css'};
   if(req.method==='GET'&&/^\/flags\/[a-z]{2}\.svg$/.test(url.pathname)){
-   try{return reply(200,await readFile(path.join(root,'../node_modules/flag-icons/flags/4x3',path.basename(url.pathname))),'image/svg+xml');}catch{return reply(404,{error:'Unknown flag'});}
+   try{return reply(200,await readFile(path.join(packageFile('node_modules'),'flag-icons/flags/4x3',path.basename(url.pathname))),'image/svg+xml');}catch{return reply(404,{error:'Unknown flag'});}
   }
   if(req.method!=='GET'||!files[url.pathname])return reply(404,{error:'Not found'});
   const type=/\.m?js$/.test(url.pathname)?'text/javascript':url.pathname.endsWith('.css')?'text/css':'text/html';

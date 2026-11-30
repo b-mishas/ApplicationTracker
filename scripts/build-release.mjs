@@ -80,10 +80,12 @@ async function loadRuntime(item){
  return {runtime,name,executable,license};
 }
 for(const name of ['setup-state.mjs','setup-progress.mjs','setup-reset.mjs','SETUP_WORKFLOW.md','capture-check.mjs','ledger.mjs','finish-run.mjs','read-posting.mjs','record-dropped.mjs','diagnostics.mjs','app.js','batch.schema.json','column-layout.mjs','config.mjs','countries.json','employer-workbook.mjs','entry-editor.mjs','entry-form.mjs','export-applications.mjs','group-colours.mjs','import-discoveries.mjs','index.html','inventory.schema.json','initialize.mjs','jsonschema.mjs','migrate-posted-dates.mjs','launch.mjs','port-settings.mjs','print-applications.mjs','README.md','SEARCH_WORKFLOW.md','self-check.mjs','settings-cli.mjs','server.mjs','settings.mjs','status-history.mjs','startup.mjs','store.mjs','style.css','view-model.mjs'])add('app/'+name,await fs.readFile(path.join(root,'app',name)));
-await tree(path.join(root,'node_modules'),'node_modules');
+// Files the user never opens live in app/, so the package root shows only START_HERE, the starters and the user's folders.
+await tree(path.join(root,'node_modules'),'app/node_modules');
 for(const name of ['agent','guides','profile'])await tree(path.join(root,'templates',name),name);
-for(const name of ['START_HERE.html','THIRD_PARTY_NOTICES.md','package.json','package-lock.json'])add(name,await fs.readFile(path.join(root,name)));
-add('BUILD_INFO.json',JSON.stringify(buildInfo,null,2)+'\n');
+add('START_HERE.html',await fs.readFile(path.join(root,'START_HERE.html')));
+for(const name of ['THIRD_PARTY_NOTICES.md','package.json','package-lock.json'])add('app/'+name,await fs.readFile(path.join(root,name)));
+add('app/BUILD_INFO.json',JSON.stringify(buildInfo,null,2)+'\n');
 add('settings/tracker.json',JSON.stringify({schemaVersion:1,exportLanguage:'en'},null,2)+'\n');
 add('data/jobs.json',JSON.stringify({schemaVersion:1,jobs:[]},null,2)+'\n');
 const denyTerms=process.env.JOBTRACKER_RELEASE_DENY_TERMS_FILE?JSON.parse(await fs.readFile(process.env.JOBTRACKER_RELEASE_DENY_TERMS_FILE,'utf8')):[];
@@ -106,7 +108,7 @@ for(const target of selected){
  addFile(runtime.runtime+'/'+runtime.name,runtime.executable,true);
  addFile(runtime.runtime+'/LICENSE',runtime.license);
  for(const sub of ['incoming/imported','reports','backups','exports'])archive.folder('Application tracker/data/'+sub);
- addFile('RUNTIME_CHECKSUMS.json',JSON.stringify({version:manifest.version,artifacts:[item]},null,2)+'\n');
+ addFile('app/RUNTIME_CHECKSUMS.json',JSON.stringify({version:manifest.version,artifacts:[item]},null,2)+'\n');
  const names=Object.keys(archive.files);
  if(names.some(n=>/^Application tracker\/(?:\.git(?:\/|$)|(?:CLAUDE|HANDOFF(?:_AGENT|_WRAPPER)?|PLAN|HISTORY|PORTABILITY)\.md$|agent\/ROUTINE_PROMPT\.filled\.md$|profile\/cv\/(?!README\.txt$))/.test(n)&&!n.endsWith('/')))throw Error('Private/developer content in release.');
  console.log(target+' release audit: '+JSON.stringify(await auditRelease(archive,{denyTerms})));

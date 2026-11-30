@@ -4,9 +4,14 @@
 
 --------------------
 
+## 2026-11-30 — Tidy package root; all three ZIPs built and tested (Claude)[​](#c8zu)
+
+- The release keeps package.json, package-lock.json, THIRD_PARTY_NOTICES.md, BUILD_INFO.json, RUNTIME_CHECKSUMS.json and node_modules/ in app/; the root shows only START_HERE.html, the three starters and the folders. server.mjs and diagnostics.mjs read those files from app/ first, then one level up, so the source checkout keeps its layout. build-release.mjs writes the new layout; test-release.mjs asserts it.
+- Built Windows x64, Mac Intel and Mac Apple Silicon; audits ok; test-release passed, including a clean Windows extraction that starts and stops without global Node, passes self-check and downloads Excel. Full npm test exit 0. Real Mac, downloaded-Windows and recipient acceptance remain open (PLAN 1[​](#5dwj)).
+
 ## 2026-11-30 — The scheduled task holds a one-line pointer (Claude)[​](#n2ue)[​](#88gn)
 
-- In the scheduling rehearsal setup declined to create the task because it would have to retype the 67,000-character prompt. The task's prompt is now one line (`node app/setup-state.mjs task-prompt`) telling the run to read agent/ROUTINE_PROMPT.filled.md; readback accepts that line, or the whole prompt for earlier tasks. Setup prompt, CUSTOMIZE, Claude and Codex guides (and copies) and SETUP_WORKFLOW.md updated; tests cover the pointer, a reformatted pointer and a wrong one. After Codex review (spaces inside a line must count) the full-prompt comparison was dropped altogether: nothing has shipped, so no task holds the full prompt, and readback now accepts only the pointer. The scheduling rehearsal then had setup create the task with the pointer and verify the readback.
+- In the scheduling rehearsal setup declined to create the task because it would have to retype the 67,000-character prompt. The task's prompt is now one line (`node app/setup-state.mjs task-prompt`) telling the run to read agent/ROUTINE_PROMPT.filled.md; readback accepts that line, or the whole prompt for earlier tasks. Setup prompt, CUSTOMIZE, Claude and Codex guides (and copies) and SETUP_WORKFLOW.md updated; tests cover the pointer, a reformatted pointer and a wrong one. After Codex review (spaces inside a line must count) the full-prompt comparison was dropped altogether: nothing has shipped, so no task holds the full prompt, and readback now accepts only the pointer. The scheduling rehearsal then had setup create the task with the pointer and verify the readback, and a run started from the Scheduled list read the routine file and passed the setup guard (stopped after its first progress message).
 
 ## 2026-11-30 — Final Claude rehearsal: setup and unattended run pass; task creation open (Claude)[​](#j7gn)[​](#4cjg)[​](#m9hy)[​](#p8za)
 
