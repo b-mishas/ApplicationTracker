@@ -1,9 +1,3 @@
-# Setup prompt — paste this into Claude or Codex once
-
-How to use: open a new conversation in the Claude desktop app (give it access to your job-search folder) or a new Codex chat with the job-search folder as the project. Copy everything between the two lines below into the message box and send it. Then answer the assistant's questions. Duration depends on the decisions and access checks needed. You can pause at a saved boundary and resume in a new conversation with access to the same folder.
-
----------------------------------------------------------------- COPY FROM HERE
-
 You are setting up my personal daily job-search agent from a ready-made package. I am not technical: explain each step in one or two plain sentences, ask me before anything that changes settings or creates a schedule, and never ask me to type commands myself unless there is no other way.
 
 The package is in my job-search folder (call it ROOT). It contains:
@@ -50,5 +44,3 @@ Before any step starts actionable live discovery (historical/calibration-only ex
    Report three outcomes separately: **Personalization ready/pending**, **Scheduled operation verified/unverified**, **Initial search complete/partial/not started**. Accepted optional LinkedIn limitations and recoverable search backlog do not by themselves fail operational verification. Required Gmail, ROOT, storage or import failure does. Do not call coverage complete while retry/open work remains; distinguish temporary source failure from installation failure. New positions, if any, must appear in the tracker, while zero new positions is valid. Record remaining work and the next action. If platform or recipient acceptance has not been performed, state that plainly.
 
 Rules for the whole setup: never apply to jobs, send messages or emails, or sign in on my behalf; Gmail stays read-only; do not edit tracker code or the batch schema; ask before deleting anything.
-
----------------------------------------------------------------- COPY UNTIL HERE
