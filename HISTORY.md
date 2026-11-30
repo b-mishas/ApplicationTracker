@@ -4,6 +4,10 @@
 
 --------------------
 
+## 2026-11-30 — Runs of unknown order: rerate instead of repair (Claude)[​](#mu9r)
+
+- Review of 58fde51 (Codex). `--open` grouped run pairs by start time and minute instead of comparing every pair with fresh file reads (quadratic in the number of runs). A tie no longer appears as an `unreadable ledger` asking to restore startedAt, which a run could only invent: a find that two runs of unknown order decided differently is listed `unclear run order (rate again)` and becomes a `decide` retry item; a later run's decision settles it, and identical decisions need nothing. Routine and test updated; capture-check tests and npm test pass.
+
 ## 2026-11-30 — Read the setup prompt completely (Codex)[​](#c7vm)
 
 START_HERE requests contiguous reads of at most 20,000 characters through END OF SETUP PROMPT, with smaller reads after truncation. Setup repeats that instruction and wraps long lines; pristine copy matches. Template checks verify the marker, line lengths and starter. Tests passed; live setup loading untested.

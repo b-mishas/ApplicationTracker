@@ -6,6 +6,11 @@ Codex's fail-closed check of due.json and due-selection.json is right for folder
 
 Decisions, verification and limitations behind the [orchestration roadmap](ORCHESTRATION_ROADMAP.md); remaining work is in [PLAN.md](../../PLAN.md). Newest first.
 
+## 2026-11-30 — Preserve newer pending finds across same-minute runs (Codex)[​](#v8kx)
+
+Capture-check orders timestamped ledgers by manifest startedAt rather than random run suffixes. Equal timestamps and missing timestamps in same-minute run folders produce an open repair item instead of certifying completion. Regression covers reversed suffixes, equal times and missing times. Capture-check and finish-run tests passed; no live records changed.
+- Review follow-up (Claude): run pairs of unknown order (same start time, or same minute without one) are found by grouping instead of comparing every pair with fresh file reads. A find they decided differently is listed `unclear run order (rate again)` and retried as `decide`; it is no longer an `unreadable ledger` asking to restore startedAt, which a run could only invent. A later run's decision settles it; identical decisions need nothing.
+
 ## 2026-11-29 — Capture hints and ledger states from JobTracker's LinkedIn pilot (Claude)
 
 Evidence: JobTracker's LinkedIn pilot (29 Nov) labelled four tracked vacancies `new` (company written as "Octapharma Germany", an acronym in brackets, a shortened title, a link stored only among a record's further sources), and saved unread relevant-looking finds as excluded, which would have carried them into `dropped`.
@@ -439,7 +444,3 @@ Helper/builder syntax, exact source/template parity, Markdown targets, release-f
 ## Next session
 
 Recheck the current checkout and owning code; follow the roadmap's current next action. This record does not authorize committing, pushing, packaging, changing installed automations or launching a live search.
-
-## 2026-11-30 — Preserve newer pending finds across same-minute runs (Codex)[​](#v8kx)
-
-Capture-check orders timestamped ledgers by manifest startedAt rather than random run suffixes. Equal timestamps and missing timestamps in same-minute run folders produce an open repair item instead of certifying completion. Regression covers reversed suffixes, equal times and missing times. Capture-check and finish-run tests passed; no live records changed.

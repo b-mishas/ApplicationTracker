@@ -178,9 +178,10 @@ const started = file => { try { const t = Date.parse(parse(fs.readFileSync(path.
 const allLedgers = root => {
   const runs = path.join(root, 'reports', 'runs');
   const files = fs.existsSync(runs) ? fs.readdirSync(runs).sort().map(run => path.join(runs, run, 'run-ledger.jsonl')).filter(fs.existsSync) : [];
-  const dated = files.filter(f => started(f) !== null).sort((a,b) => started(a)-started(b));
-  let i=0;
-  return files.map(f => started(f) === null ? f : dated[i++]);
+  const at = new Map(files.map(f => [f, started(f)]));
+  const dated = files.filter(f => at.get(f) !== null).sort((a, b) => at.get(a) - at.get(b));
+  let i = 0;
+  return files.map(f => at.get(f) === null ? f : dated[i++]);
 };
 // Identity across runs: any shared provider ID or posting URL (company-qualified), else company, title and location.
 // A find that gains an ID or URL joins the one earlier entry of its name that had neither; entries with different IDs
@@ -202,11 +203,15 @@ function slotFor(newest, byKey, byName, d) {
 // shortcut: after a profile change every older exclusion is listed as reassess; add a cut-off if that list grows long.
 export function open(root, ledgers = allLedgers(root)) {
   const stored = inventory(root), current = profileHash(root), newest = [], byKey = new Map(), byName = new Map(), lines = [];
-  for (let i=0;i<ledgers.length;i++) for(let j=i+1;j<ledgers.length;j++) {
-    const a=ledgers[i], b=ledgers[j], ta=started(a), tb=started(b);
-    const minute=f=>path.basename(path.dirname(f)).match(/^run-(\d{12})/)?.[1];
-    if ((ta!==null && tb!==null && ta===tb) || ((ta===null || tb===null) && minute(a) && minute(a)===minute(b))) lines.push(`open | unreadable ledger | ${path.basename(path.dirname(a))} | ambiguous run order with ${path.basename(path.dirname(b))}; restore startedAt from run evidence`);
+  // Pairs of runs whose order is unknown: the same start time, or the same minute where one has no start time. Grouping by
+  // time and by minute keeps this linear in the number of runs.
+  const unclear = new Set(), groups = new Map();
+  for (const file of ledgers) {
+    const run = path.basename(path.dirname(file)), t = started(file);
+    for (const key of [t !== null && `t${t}`, run.match(/^run-(\d{12})/)?.[1]]) if (key) groups.set(key, [...(groups.get(key) || []), {run, t}]);
   }
+  for (const [key, list] of groups) for (const a of list) for (const b of list) if (a.run !== b.run && (key[0] === 't' || a.t === null || b.t === null)) unclear.add(a.run + '\n' + b.run);
+  const stateOf = row => String(row?.state ?? '').trim().toLowerCase();
   for (const ledger of ledgers) {
     const folder = path.dirname(ledger), run = path.basename(folder), profile = runProfile(folder);
     let rows; try { rows = rowsOf(ledger); } catch (error) { lines.push(`open | unreadable ledger | ${run} | ${error.message}`); continue; }
@@ -216,18 +221,21 @@ export function open(root, ledgers = allLedgers(root)) {
       const d = {...before?.d, ...found};
       // A duplicate line for a vacancy already in the same ledger is a repeat occurrence, not a decision: it keeps the
       // earlier entry's state (and fills in an ID or URL it lacked). A later run's duplicate decision still closes it.
-      const repeat = before && before.run === run && String(row?.state ?? '').trim().toLowerCase() === 'duplicate';
+      const repeat = before && before.run === run && stateOf(row) === 'duplicate';
       // Every identifier the vacancy has had, with the company label and Workday tenant it came with, so jobs.json is
       // matched by any of them, not only the newest URL.
       const aliases = [...(before?.aliases || []), ...findKeys(found).map(key => ({key, company: companyOf(found.company), tenant: tenantOf(found.url)}))];
       newest[slot] = repeat ? {...before, d: {...found, ...before.d}, aliases, keyless: before.keyless && !keys.length}
-        : {row, d, run, aliases, profile: row.assessment?.profileRevision || row.profileRevision || profile, keyless: !keys.length && (before?.keyless ?? true)};
+        : {row, d, run, aliases, profile: row.assessment?.profileRevision || row.profileRevision || profile, keyless: !keys.length && (before?.keyless ?? true),
+          // Two runs of unknown order decided it differently, so the newest decision is unknown: it is rated again, and that
+          // entry in a later run settles it. Nothing in the run folders needs repair.
+          unknownOrder: Boolean(before) && unclear.has(before.run + '\n' + run) && stateOf(before.row) !== stateOf(row)};
       for (const key of findKeys(found)) { const slots = byKey.get(key) || []; if (!slots.includes(slot)) byKey.set(key, [...slots, slot]); }
       const named = byName.get(nameId(found)) || []; if (!named.includes(slot)) byName.set(nameId(found), [...named, slot]);
     }
   }
-  for (const {row, d, run, aliases, profile} of newest) {
-    const state = String(row?.state ?? '').trim().toLowerCase();
+  for (const {row, d, run, aliases, profile, unknownOrder} of newest) {
+    const state = stateOf(row);
     const stale = current && profile !== current;
     let label = null;
     if (!state) label = 'no state';
@@ -235,6 +243,7 @@ export function open(root, ledgers = allLedgers(root)) {
     else if (state === 'assessed') label = strongMatch(stored, d) || aliases.some(a => (stored.loose.get(a.key) || []).some(x => sameVacancy(a.key, x, a))) ? null : stale ? 'reassess (assessed under another profile)' : 'assessed, not imported';
     else if (state === 'excluded') label = stale ? 'reassess (excluded under another profile)' : null;
     else if (state !== 'duplicate') label = `unknown state ${JSON.stringify(row.state)}`;
+    if (!label && unknownOrder) label = 'unclear run order (rate again)';
     if (label) lines.push(`open | ${label} | ${run} | ${line(d)}`);
   }
   return [`profile ${current || 'missing'}`, ...(lines.length ? lines : ['open: none'])];

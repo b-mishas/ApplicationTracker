@@ -325,8 +325,16 @@ try {
   assert.ok(open(ordered).some(l=>l.includes('pending | run-202611301200-aaaa')));
   for(const startedAt of ['2026-11-30T12:00:50Z',undefined]) {
     fs.writeFileSync(path.join(ordered,'reports/runs/run-202611301200-zzzz/run-completion.json'),JSON.stringify({startedAt,profile:profileHash(ordered)}));
-    assert.ok(open(ordered).some(l=>l.includes('ambiguous run order')));
+    assert.ok(open(ordered).some(l=>l.includes('open | unclear run order (rate again) | run-202611301200-zzzz | Acme')));
   }
+  // The same decision in both runs needs no rerating; a later run's decision settles an unclear order.
+  const later=path.join(ordered,'reports/runs/run-202611301300-bbbb');fs.mkdirSync(later);
+  fs.writeFileSync(path.join(later,'run-completion.json'),JSON.stringify({startedAt:'2026-11-30T13:00:00Z',profile:profileHash(ordered)}));
+  fs.writeFileSync(path.join(later,'run-ledger.jsonl'),JSON.stringify({company:'Acme',title:'Engineer',url:'https://example.test/jobs/1',state:'excluded'}));
+  assert.deepEqual(open(ordered).slice(1),['open: none']);
+  fs.rmSync(later,{recursive:true});
+  fs.writeFileSync(path.join(ordered,'reports/runs/run-202611301200-aaaa/run-ledger.jsonl'),JSON.stringify({company:'Acme',title:'Engineer',url:'https://example.test/jobs/1',state:'excluded'}));
+  assert.deepEqual(open(ordered).slice(1),['open: none']);
   console.log('capture-check: all scenarios passed');
 } finally {
   fs.rmSync(directory, {recursive: true, force: true});
