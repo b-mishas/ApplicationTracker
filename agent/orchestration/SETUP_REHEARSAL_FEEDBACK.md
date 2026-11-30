@@ -77,3 +77,16 @@ The rehearsal passed M7.4: chat 4 continued chat 3's stopped run the same day, t
 ### Order
 
 Batch A (items 9–11) first, then batch B (items 1–5: opening message, grouped questions, 10–15 employers, three-way verdict, "next and why"), then batch C (items 12–14). Item 6 (progress list) and item 7 (starter prompt) need only small prompt or runbook edits. The Codex rehearsal waits for batches A and B.
+
+## Codex rehearsal (2026-11-30)
+
+Installation `SetupRehearsal-Codex` from c3eebbe, refreshed during the rehearsal; evidence in `SetupRehearsal-Codex-materials/EVIDENCE.md`.
+
+17. **The CV in the folder could not be read.** Codex has no tool to extract PDF text and the package ships none; attaching the PDF to the chat worked. *Fixed (fad55ad): setup asks for the CV as a chat attachment; the folder is no longer expected to hold it.*
+18. **Setup questions that confused the user:** the Excel export language, the summary language and the workbook's example company. *Fixed (fad55ad, 2c633db): none is asked any more.*
+19. **Combined reconfirmation after "no exclusions" was saved.** Writing into an approved profile made the dependent approvals stale. *Fixed in the prompt (2c633db): every profile question, exclusions included, comes before profile approval.*
+20. **A truncated filled prompt.** The agent copied from the middle of the routine's header. *Fixed (2c633db): the routine file holds only the prompt; the agent shows it in a copy box when the user must paste it.*
+21. **Setup deadlocked on a task it could not inspect.** Codex created a chat-bound automation and invented a "local project automation" setting; final approval stayed stale and the guard blocked every run. *Fixed (2096416, a4b009c): activation no longer depends on the task; user-confirmed task settings count; the approval covers Part A only, so routine updates do not need a reconfirmation; Codex guide: Start each run in new chat.*
+22. **Fit ratings ignored a profile cap.** Postings requiring very good or excellent German were rated 4–5 for a B1 candidate. *Fixed in the routine (9408239): caps apply before rating.*
+23. **Codex stops early.** Unattended runs stopped after the first checks with no blocker, four times, also at high effort; in a chat it finished only after being told to continue twice. Routine rules added (9408239: work to the end, no early stop, reasons in the summary, fallback for helpers that return nothing) did not change it. *Decision: Codex is supported for setup only for now; the daily search runs on Claude.*
+24. **Guard stops gave no clear instruction.** *Fixed in the routine (uncommitted at the time of writing): a guard stop sends one plain message with the reason and the way back to the setup chat.*

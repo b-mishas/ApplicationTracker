@@ -4,6 +4,12 @@
 
 --------------------
 
+## 2026-11-30 — Codex rehearsal concluded: setup works, unattended search does not (Claude)[​](#kg6g)
+
+- Installation SetupRehearsal-Codex (c3eebbe, refreshed during the rehearsal), fictional candidate Mara, GPT-6.1 Terra. Setup completed after fixes found on the way (findings 17–21 in agent/orchestration/SETUP_REHEARSAL_FEEDBACK.md; commits fad55ad, 2c633db, 2096416, a4b009c).
+- Routine: a chat-steered run finished after two prompts to continue (16 imported, ledger only through ledger.mjs, summary agrees with finish.json) but ignored the German-level cap; four unattended runs, also at high effort, stopped early with no blocker. Routine rules added (9408239; guard-stop message uncommitted) did not change the stopping.
+- Decision (user): rehearsal concluded; Codex supported for setup only for now, daily search on Claude. Codex guide (and copy), PLAN step 1, ROADMAP step 11 and ROADMAP_SETUP M6 updated. START_HERE unchanged (needs approval).
+
 ## 2026-11-30 — Setup activation no longer waits for task verification (Claude)[​](#ae63)
 
 - Codex rehearsal: an automation the agent could not inspect kept final approval stale, so the guard blocked every run, including the verifying one. setup-state.mjs drops the task from the final-approval fingerprint (old approvals still accepted); a task change now only makes scheduled operation unverified. Setup prompt step 10, SETUP_WORKFLOW.md and the Codex guide (and copies): user-confirmed task settings count as evidence, no invented settings, "Start each run in new chat" on. New test; full `npm test` exit 0.

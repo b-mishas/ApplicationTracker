@@ -55,7 +55,7 @@ Keeps every vacancy found from being lost between steps, sessions and interrupte
 **Prove in real runs**
 - ✅ Watch scheduled searches (JobTracker, 23 and 27 Nov): `--open` agreed with Not done both times, nothing dropped was lost; USD 4.71 and 10.11[​](#3rpd)
 - ✅ Ledger written by a tested script (`app/ledger.mjs`, from JobTracker), after the 27 Nov lead kept it with one-off scripts[​](#49e8)
-- ⬜ One scheduled run that writes its ledger only through `ledger.mjs`[​](#2cd2)
+- ⬜ One scheduled run that writes its ledger only through `ledger.mjs`. Small scale passed: the M7.4 rehearsal recovery run (2026-11-30) wrote its ledger only through the script and its summary agreed with finish.json; the final rehearsal repeats it, and a JobTracker run at real volume is optional ([PLAN.md](PLAN.md#later-or-only-if-needed) item 12).[​](#2cd2)
 - ⬜ Re-rating rule in code, only if a run shows `reassess` finds are not rated again ([PLAN.md](PLAN.md#later-or-only-if-needed) item 2[​](#h3z5))[​](#a8um)
 - ⬜ Later: recognise a LinkedIn alert and the employer posting of one job as the same vacancy ([PLAN.md](PLAN.md#later-or-only-if-needed) item 3[​](#nns3))[​](#ar7k)
 
@@ -93,7 +93,7 @@ A script that reads supported applicant-tracking systems (Greenhouse, Lever, Wor
 
 ## 11. Shipping to recipients[​](#2c93)
 
-From working package to something a non-technical friend can install alone: a visual check of the guide, a clean extraction on a real Mac, one scheduled search in each supported assistant, and an unaided setup by a recipient. Then publish. Open ([PLAN.md](PLAN.md#path-to-shipping), Path to shipping).
+From working package to something a non-technical friend can install alone: a visual check of the guide, a clean extraction on a real Mac, one scheduled search on Claude (Codex is supported for setup only for now: its unattended runs stopped early in the 2026-11-30 rehearsal), and an unaided setup by a recipient. Then publish. Open ([PLAN.md](PLAN.md#path-to-shipping), Path to shipping).
 
 ## 12. Safe updates and recovery[​](#7b5v)
 
