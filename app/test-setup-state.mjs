@@ -232,6 +232,13 @@ try{
  next.task.schedule='Daily 09:00 Europe/Berlin';const moved=await inspectSetup(root,next);
  assert.ok(!moved.blockers.some(b=>b.code==='final_approval'),'task change keeps final approval');assert.equal(moved.activationReady,true);assert.equal(moved.scheduledOperationVerified,false);
  next.task.schedule='Weekdays 08:00 Europe/Berlin';
+ // A routine update (Part B in both files) keeps the user's approval; a change to their own Part A does not.
+ {const routineText=await fs.readFile(path.join(root,'agent/ROUTINE_PROMPT.md'),'utf8'),filledText=await fs.readFile(path.join(root,'agent/ROUTINE_PROMPT.filled.md'),'utf8');
+  await put('agent/ROUTINE_PROMPT.md',routineText+'\nNew core rule.\n');await put('agent/ROUTINE_PROMPT.filled.md',filledText+'\nNew core rule.\n');
+  const updated=await inspectSetup(root,next);assert.equal(updated.snapshot.promptValid,true);assert.ok(!updated.blockers.some(b=>b.code==='final_approval'),'Part B update keeps approval');
+  await put('agent/ROUTINE_PROMPT.filled.md',filledText.replace('## Part B','Extra personal line\n## Part B')+'\nNew core rule.\n');
+  assert.ok((await inspectSetup(root,next)).blockers.some(b=>b.code==='final_approval'),'Part A change needs approval');
+  await put('agent/ROUTINE_PROMPT.md',routineText);await put('agent/ROUTINE_PROMPT.filled.md',filledText);}
  next.verification.context='interactive';assert.equal((await inspectSetup(root,next)).scheduledOperationVerified,false);next.verification.context='scheduled';
  const mounted=path.join(root,'mounted');await fs.mkdir(mounted);
  for(const dir of ['profile','agent','data'])await fs.cp(path.join(root,dir),path.join(mounted,dir),{recursive:true});

@@ -82,7 +82,7 @@ export async function setupSnapshot(root){
  const suitabilityBasis=digest({backgroundInputs,topics:['roles','seniority','geography'].map(id=>fingerprints[id]),rules:[sections[7]||null,sections[9]||null]});
  // Listing readers filter before returning finds; relaxing §7/§9 must revisit uncaptured openings.
  const scopeParts={search:digest({backgroundInputs,topics:['roles','seniority','geography','sources'].map(id=>fingerprints[id]),rules:[sections[7]||null,sections[9]||null],searchSettings}),employers:Object.fromEntries((employers||[]).map(e=>[e.Company,digest(e)]))};
- return {fingerprints,scope:digest(scopeParts),scopeParts,assessmentBasis,suitabilityBasis,promptValid,profileValid:!!profile && !profileProblems.length,profileProblems,sectionIds:Object.keys(sections).map(Number),linkedinDirectDisabled:/LinkedIn direct reading:\s*disabled/i.test(sections[10]||''),promptFingerprint:filled?hash(filled):null,installedPromptFingerprint:filled?hash(installedText(filled)):null,root:await fs.realpath(root)};
+ return {fingerprints,scope:digest(scopeParts),scopeParts,assessmentBasis,suitabilityBasis,promptValid,profileValid:!!profile && !profileProblems.length,profileProblems,sectionIds:Object.keys(sections).map(Number),linkedinDirectDisabled:/LinkedIn direct reading:\s*disabled/i.test(sections[10]||''),promptFingerprint:filled?hash(filled):null,personalPromptFingerprint:filled?hash(filled.includes('## Part B')?filled.slice(0,filled.indexOf('## Part B')):filled):null,installedPromptFingerprint:filled?hash(installedText(filled)):null,root:await fs.realpath(root)};
 }
 export function validateSetup(state){
  assert(record(state) && state.schemaVersion===1,'Unsupported or malformed setup state; preserve it and recover explicitly');
@@ -153,8 +153,12 @@ export async function inspectSetup(root,state,{progress=true}={}){
 const task=state.task?{id:state.task.id,platform:state.task.platform,schedule:state.task.schedule,root:state.task.root,...(state.task.model?{model:state.task.model}:{})}:null;
  // Final approval covers what the user approved, not the task: a task the agent cannot inspect must not block activation
  // (Codex rehearsal, 2026-11-30). Task doubts show as scheduled operation unverified. Approvals saved with the task still count.
- const configuration=digest({topics:snapshot.fingerprints,prompt:snapshot.promptFingerprint,installation:state.setupId});
- const legacyConfiguration=digest({topics:snapshot.fingerprints,prompt:snapshot.promptFingerprint,installation:state.setupId,task});
+ // Only the user's own part of the prompt (Part A) is approved; Part B is checked exactly against the shipped routine instead,
+ // so a routine update does not make the user's approval stale (Codex rehearsal, 2026-11-30).
+ const configuration=digest({topics:snapshot.fingerprints,prompt:snapshot.personalPromptFingerprint,installation:state.setupId});
+ // Earlier fingerprint forms (whole prompt, with or without the task), recomputed from current files, never arbitrary values.
+ const legacyConfigurations=[digest({topics:snapshot.fingerprints,prompt:snapshot.promptFingerprint,installation:state.setupId,task}),digest({topics:snapshot.fingerprints,prompt:snapshot.promptFingerprint,installation:state.setupId})];
+ const legacyConfiguration=legacyConfigurations[0];
  // Scheduled operation depends on what runs (installed text, task, installation), not on profile wording.
  const operation=digest({prompt:snapshot.promptFingerprint,installation:state.setupId,task});
  let scopeReviewed=state.scopeReview?.fingerprint===snapshot.scope;
@@ -167,7 +171,7 @@ const task=state.task?{id:state.task.id,platform:state.task.platform,schedule:st
  if(!snapshot.promptValid)block('prompt','Filled prompt is missing, has placeholders or differs from current Part B');
  if(!scopeReviewed)block('scope_review','Scope review or completed replay evidence is missing/stale');
  for(const question of state.questions)if(question.blocking && question.answer!=='not_applicable')block('question',`Blocking decision ${question.id} is ${question.answer}`,question.topics[0]);
- if(!(state.finalApproval?.by==='user' && [configuration,legacyConfiguration].includes(state.finalApproval?.fingerprint) && instant(state.finalApproval.at)))block('final_approval','Final assembled configuration approval is missing/stale');
+ if(!(state.finalApproval?.by==='user' && [configuration,...legacyConfigurations].includes(state.finalApproval?.fingerprint) && instant(state.finalApproval.at)))block('final_approval','Final assembled configuration approval is missing/stale');
  finish();
  // Gmail feasibility gates activation, not personalization: the two outcomes are reported separately.
  const personalizationReady=blockers.every(b=>b.code==='capability');
@@ -193,7 +197,7 @@ const task=state.task?{id:state.task.id,platform:state.task.platform,schedule:st
   }
  }catch(e){verificationError=e.message;}
  const searchProgress=progress?await setupSearchProgress(root,state,snapshot,reset):null;
- return {snapshot,calibrationBasis,suitabilityBasis,configuration,legacyConfiguration,operation,topics,topicBlockers,blockers,scopeReviewed,personalizationReady,activationReady,scheduledOperationVerified,initialSearch:searchProgress?.status??null,searchProgress,verificationError,next:blockers.length?blockers[0].message:state.phase!=='active'?'Activate after confirming schedules are safe':!scheduledOperationVerified?'Verify actual scheduled execution':'Report readiness and remaining search work separately'};
+ return {snapshot,calibrationBasis,suitabilityBasis,configuration,legacyConfiguration,legacyConfigurations,operation,topics,topicBlockers,blockers,scopeReviewed,personalizationReady,activationReady,scheduledOperationVerified,initialSearch:searchProgress?.status??null,searchProgress,verificationError,next:blockers.length?blockers[0].message:state.phase!=='active'?'Activate after confirming schedules are safe':!scheduledOperationVerified?'Verify actual scheduled execution':'Report readiness and remaining search work separately'};
 }
 export async function saveSetup(root,proposed,expectedRevision){
  const folder=path.dirname(statePath(root));await fs.mkdir(folder,{recursive:true});
@@ -204,7 +208,7 @@ export async function saveSetup(root,proposed,expectedRevision){
   // so a later task change cannot make it stale. Only that exact legacy match is converted.
   if(current.state?.finalApproval && next.finalApproval?.fingerprint===current.state.finalApproval.fingerprint){
    const before=await inspectSetup(root,current.state,{progress:false});
-   if(next.finalApproval.fingerprint===before.legacyConfiguration && before.legacyConfiguration!==before.configuration)next.finalApproval={...next.finalApproval,fingerprint:before.configuration};
+   if(before.legacyConfigurations.includes(next.finalApproval.fingerprint) && next.finalApproval.fingerprint!==before.configuration)next.finalApproval={...next.finalApproval,fingerprint:before.configuration};
   }
   assert(!current.state || current.state.setupId===next.setupId,'Cannot replace setup identity');
   assert(next.lastActiveScope===current.state?.lastActiveScope && JSON.stringify(next.lastActiveScopeParts)===JSON.stringify(current.state?.lastActiveScopeParts),'Only activation may set the active scope');
