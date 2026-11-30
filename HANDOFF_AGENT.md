@@ -1,28 +1,28 @@
 # Agent handoff
 
-Updated 2026-11-30T15:40:00Z — Claude.
+Updated 2026-11-30T17:30:00Z — Claude.
 
-Remaining work: [PLAN.md](PLAN.md) ("Path to shipping" plus "Later, or only if needed"); verified work: [HISTORY.md](HISTORY.md); rehearsal findings: [SETUP_REHEARSAL_FEEDBACK.md](agent/orchestration/SETUP_REHEARSAL_FEEDBACK.md) (items 1–24).
+Remaining work: [PLAN.md](PLAN.md) ("Path to shipping" plus "Later, or only if needed"); verified work: [HISTORY.md](HISTORY.md); rehearsal findings: [SETUP_REHEARSAL_FEEDBACK.md](agent/orchestration/SETUP_REHEARSAL_FEEDBACK.md) (items 1–31).
 
 ## Scope and checkout
 
-main, tracking origin/main; not pushed, remote/CI unverified. HEAD 6ce8056, 12 commits ahead of origin (c3eebbe through 6ce8056). Only this line is uncommitted. Untracked design/ and FROM_JOBTRACKER_2026-11-29.md left alone. JobTracker only read.
+main, tracking origin/main; not pushed, remote/CI unverified. Recent commits: 6ce8056 (final Claude rehearsal recorded, Codex "continue" note in START_HERE and guide), 152d395 (task pointer prompt) and a following documentation commit closing the setup and orchestration roadmaps. Untracked design/ and FROM_JOBTRACKER_2026-11-29.md left alone. JobTracker only read.
 
-## State after the Codex rehearsal (2026-11-30)
+## Current state
 
-- **Setup works on Codex** after fixes: CV as a chat attachment; no export-language, summary-language or example-company questions; profile questions before approval; routine file holds only the prompt (copy box when pasting); activation independent of the task (user-confirmed task settings count; approval covers Part A only, so routine updates need no reconfirmation).
-- **Codex daily search needs "continue" prompts:** four automation runs (GPT-6.1 Terra, medium and high effort) stopped early with no blocker. A chat-steered run finished after two "continue" prompts (16 imported; ledger through ledger.mjs; summary agrees with finish.json) but rated postings needing very good German at 4–5 for a B1 candidate. Decision: Codex stays supported; the user tells a stopped run to continue (guide, PLAN, roadmaps updated).
-- **Routine rules since then** (9408239 and uncommitted): work to the end, no early stop, reasons in the summary, fallback for helpers that return nothing, profile caps before rating, a plain guard-stop message pointing back to the setup chat.
-- **Fit labels:** Perfect fit (5), Good fit (4), Possible fit (3), Weak fit (2), Marginal fit (1); stored 1–5 unchanged.
+- **Rehearsals done:** M7.4, Codex (setup works; unattended runs need "continue") and the final Claude rehearsal (setup from one brief; unattended scheduled run complete; ledger only through ledger.mjs; summary agrees with finish.json).
+- **Scheduled task holds a one-line pointer:** `node app/setup-state.mjs task-prompt` prints `Read "agent/ROUTINE_PROMPT.filled.md" in this folder and follow it exactly. It is the complete instruction for this run.` Readback accepts only that line (spacing, line breaks, quote style and Markdown marks may differ; the path is exact). In the scheduling rehearsal setup created the task itself with it.
+- **Roadmaps:** setup roadmap M1–M7 complete; checks that need a real user moved to its "First-user checks" section and PLAN Later 13. ROADMAP steps 5 and 8 and orchestration milestone 16 complete; their conditional items stay under Later.
+- **Fit labels:** Perfect fit (5) to Marginal fit (1); stored 1–5 unchanged.
 
 ## Verification
 
-Full `npm test` exit 0 after each change; templates match. Prompt rules are unenforced by code; the Claude behaviour of the new setup and routine is unrehearsed.
+Full `npm test` exit 0 after each change; templates match. Codex reviewed the pointer change; its finding (whitespace removal hid label and path changes) is fixed. No scheduled run with the pointer yet.
 
 ## Next action
 
+- The rehearsal task in SetupRehearsal-Final ("Daily job search", weekdays 07:45 Europe/Vienna) is switched on; its first run on 1 Dec shows whether a run follows the pointer. Setup state there still records the old task ID until setup finishes verification.
+- Build and test the packages (PLAN 1[​](#5dwj)), then the recipient trial (PLAN 2[​](#7qwh)).
 - Push on request.
-- Finish rehearsal findings (PLAN 1[​](#88gn)). Final rehearsal done 2026-11-30: setup and the unattended run passed; setup did not create the task and gave no copy box (feedback items 25–30, HISTORY). Readback now compares wording only. Scheduling rehearsal: setup declined to retype the 67,000-character prompt, so the task now holds a one-line pointer (setup-state.mjs task-prompt; uncommitted, tested). SetupRehearsal-Final refreshed with it; repeat the rehearsal (RUNBOOK-SCHEDULING.md).
-- START_HERE.html now tells Codex users to type "continue" when a search stops early (user-approved 2026-11-30).
 
 No active operations.

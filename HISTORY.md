@@ -4,7 +4,7 @@
 
 --------------------
 
-## 2026-11-30 — The scheduled task holds a one-line pointer (Claude)[​](#n2ue)
+## 2026-11-30 — The scheduled task holds a one-line pointer (Claude)[​](#n2ue)[​](#88gn)
 
 - In the scheduling rehearsal setup declined to create the task because it would have to retype the 67,000-character prompt. The task's prompt is now one line (`node app/setup-state.mjs task-prompt`) telling the run to read agent/ROUTINE_PROMPT.filled.md; readback accepts that line, or the whole prompt for earlier tasks. Setup prompt, CUSTOMIZE, Claude and Codex guides (and copies) and SETUP_WORKFLOW.md updated; tests cover the pointer, a reformatted pointer and a wrong one. After Codex review (spaces inside a line must count) the full-prompt comparison was dropped altogether: nothing has shipped, so no task holds the full prompt, and readback now accepts only the pointer. The scheduling rehearsal then had setup create the task with the pointer and verify the readback.
 

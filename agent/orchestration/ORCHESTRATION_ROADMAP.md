@@ -23,11 +23,11 @@
   - ✅ [13. Capture check as default](#13--capture-check-as-default)
   - ✅ [14. End-of-run bookkeeping by script](#14--end-of-run-bookkeeping-by-script)
   - ✅ [15. Ledger written by a script](#15--ledger-written-by-a-script)
-  - ⬜ [16. Proof in real runs](#16-proof-in-real-runs)
+  - ✅ [16. Proof in real runs](#16--proof-in-real-runs)
     - ✅ Two scheduled runs: `--open` agrees with Not done
     - ✅ One scheduled run that writes its ledger only through `ledger.mjs`
-    - ⬜ Re-rating rule in code, only if a run shows the prose is not followed ([PLAN.md](../../PLAN.md#later-or-only-if-needed) item 2)
-    - ⬜ Later: LinkedIn alert and employer posting recognised as one vacancy ([PLAN.md](../../PLAN.md#later-or-only-if-needed) item 3)
+    - Later: re-rating rule in code, only if a run shows the prose is not followed ([PLAN.md](../../PLAN.md#later-or-only-if-needed) item 2)
+    - Later: LinkedIn alert and employer posting recognised as one vacancy ([PLAN.md](../../PLAN.md#later-or-only-if-needed) item 3)
 - [Why this design](#why-this-design)
 - [Next action](#next-action)
 
@@ -182,14 +182,14 @@ Each milestone has its result in bold, then the key details; the full evidence, 
 - `add` records known finds as duplicates and merges repeats; `set` applies decisions by find, all or nothing.
 - Replaying the 27 Nov alert files gave 319 ledger lines instead of 478. Fixture-tested here; no run of this routine with it yet.
 
-### 16. Proof in real runs[​](#hf3m)
+### 16. ✅ Proof in real runs[​](#hf3m)
 
 **The design has to hold in scheduled runs, not only in rehearsals.**
 
 - ✅ Two JobTracker scheduled runs (23 and 27 Nov): `--open` agreed with Not done and no dropped find was lost; USD 4.71 and 10.11.[​](#2jfn)
 - ✅ One scheduled run that writes its ledger only through `ledger.mjs`, with a summary that agrees with finish.json. Small scale passed: the M7.4 rehearsal recovery run (2026-11-30) wrote its ledger only through the script and its summary agreed with finish.json; the final Claude rehearsal's unattended scheduled run (2026-11-30) did the same; a JobTracker run at real volume is optional ([PLAN.md](../../PLAN.md#later-or-only-if-needed) item 12).[​](#sr29)
-- ⬜ Re-rating rule in code ([PLAN.md](../../PLAN.md#later-or-only-if-needed) item 2[​](#h3z5)), only if a run shows `reassess` finds are not rated again.[​](#r7pb)
-- ⬜ Later: a LinkedIn alert and the employer posting of one job recognised as the same vacancy ([PLAN.md](../../PLAN.md#later-or-only-if-needed) item 3[​](#nns3)).[​](#6unq)
+- Later, only if needed: re-rating rule in code ([PLAN.md](../../PLAN.md#later-or-only-if-needed) item 2[​](#h3z5)), only if a run shows `reassess` finds are not rated again.[​](#r7pb)
+- Later: a LinkedIn alert and the employer posting of one job recognised as the same vacancy ([PLAN.md](../../PLAN.md#later-or-only-if-needed) item 3[​](#nns3)).[​](#6unq)
 
 ## Why this design
 
@@ -197,4 +197,4 @@ A rehearsal on 2026-11-19 lost plausible vacancies it had extracted, began disco
 
 ## Next action
 
-Observe one scheduled run that uses `ledger.mjs` (milestone 16[​](#hf3m)). It will probably be a JobTracker run once its prompt is reinstalled.
+All milestones are complete. The remaining items are conditional or later ([PLAN.md](../../PLAN.md#later-or-only-if-needed) items 2, 3 and 12); revisit when a real run shows the need.
