@@ -42,6 +42,15 @@ Use `node scripts/build-release.mjs --target TARGET` for one target. Short names
 
 Initial build needs internet and the system tar utility. The builder uses templates/ for agent, guide and profile files, never data/ or a customized profile. Runtime downloads are cached in .build-cache/; runtime/, dist/ and the cache stay outside Git. Refresh pristine templates deliberately when maintaining the source docs.
 
+## Releasing
+
+The version lives in one place, `version` in package.json; the build copies it with the commit and build time into `app/BUILD_INFO.json`, which the tracker and the diagnostics file show. The maintainer raises it once per published release, not per build:
+
+1. Raise the version (`npm version 0.2.0 --no-git-tag-version` updates package.json and package-lock.json): the last number for fixes, the middle one for new features. Commit.
+2. Build. The build refuses uncommitted changes in shipped files; `JOBTRACKER_ALLOW_DIRTY_BUILD=1` makes a test build marked `uncommitted`, which is never published.
+3. Run `node scripts/test-release.mjs`.
+4. `gh release create v0.2.0 dist/*.zip dist/*.sha256 --draft --title "Application tracker 0.2.0"`, check the draft on GitHub, then publish it. File names carry no version, so `releases/latest/download/<file>` links stay stable.
+
 ## Maintenance
 
 Retain live-search rehearsal installations, reports and conversation logs in `rehearsal/runs/`, outside the disposable `.build-cache/`. See [rehearsal/README.md](rehearsal/README.md) for the layout and preservation rules. Run artifacts stay outside Git and release packages; automated tests remain under `app/`.

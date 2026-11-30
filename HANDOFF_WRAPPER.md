@@ -1,6 +1,6 @@
 # Wrapper handoff
 
-Updated 2026-11-30T18:30:00Z — Claude.
+Updated 2026-11-30T18:38:00Z — Claude.
 
 ## Scope and checkout
 
@@ -11,6 +11,7 @@ Tidy the release package root and build the packages, as the user requested. mai
 - **Package root:** the release now places package.json, package-lock.json, THIRD_PARTY_NOTICES.md, BUILD_INFO.json, RUNTIME_CHECKSUMS.json and node_modules/ under app/. The root holds START_HERE.html, the three platform starters and the folders agent, app, data, guides, profile, runtime and settings. The source checkout keeps its layout (npm and the tests need root package.json).
 - app/server.mjs (version, build time, flag icons) and app/diagnostics.mjs read those files from app/ first, then one level up, so both layouts work. Node resolves modules from app/node_modules for app/*.mjs.
 - scripts/build-release.mjs writes the new layout; scripts/test-release.mjs reads package files from app/, maps them to their source for the stale-file check and asserts that only START_HERE and the starters sit at the root.
+- **Release identity:** build-release.mjs writes the commit to app/BUILD_INFO.json and refuses uncommitted changes in shipped files unless JOBTRACKER_ALLOW_DIRTY_BUILD=1, which marks the build `uncommitted`; test-release checks the commit and warns on such builds; diagnostics report commit and uncommitted. README "Releasing" documents raising the version (package.json, once per published release) and publishing with gh release. dist/ currently holds a marked test build: rebuild after committing.
 - Earlier wrapper work (column presets, responsive layout, urgency) is unchanged.
 
 ## Verification

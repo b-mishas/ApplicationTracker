@@ -11,7 +11,7 @@ try {
   const root = path.join(directory, 'data'), put = (rel, value) => { const file = path.join(directory, rel); fs.mkdirSync(path.dirname(file), {recursive: true}); fs.writeFileSync(file, typeof value === 'string' ? value : JSON.stringify(value)); };
   const secrets = ['PROFILE_SECRET', 'Kestrel Secret', 'Secret Title', 'jane.doe@example.com', 'kestrel.test', 'C:\\Users\\jane', 'SUMMARY_SECRET'];
   put('profile/candidate_profile.md', 'PROFILE_SECRET');
-  put('BUILD_INFO.json', {version: '0.1.0', builtAt: '2026-11-23T12:15:37.018Z'});
+  put('BUILD_INFO.json', {version: '0.1.0', commit: 'b37c09b'.padEnd(40, '0'), builtAt: '2026-11-23T12:15:37.018Z'});
   put('data/jobs.json', {schemaVersion: 1, jobs: [{id: 'r1', company: 'Kestrel Secret', title: 'Secret Title'}]});
   put('data/reports/setup-log.json', {updatedAt: '2026-11-23T10:00:00Z', assistant: 'Claude', steps: [{step: 1, status: 'done', note: 'ok'}, {step: 7, status: 'blocked', note: 'Gmail connector missing for jane.doe@example.com'}]});
   const run = (id, files) => { for (const [name, value] of Object.entries(files)) put(`data/reports/runs/${id}/${name}`, value); };
@@ -42,7 +42,7 @@ try {
   assert.equal(r.summarySaved, true);
   assert.equal(out.runs[0].log, null);
   assert.deepEqual(out.setup.steps[1], {step: 7, status: 'blocked', note: 'Gmail connector missing for <email>'});
-  assert.equal(out.package.version, '0.1.0');
+  assert.equal(out.package.version, '0.1.0'); assert.equal(out.package.commit, 'b37c09b'.padEnd(40, '0')); assert.equal(out.package.uncommitted, false);
   assert.equal(mask('mail a@b.co, see /Users/jane/x'), 'mail <email>, see <path>');
   // Codex review: paths with spaces, quoted paths, UNC and temp folders leave no part of a name behind.
   assert.equal(mask(String.raw`open C:\Users\Alice Smith\cv final.pdf`), 'open <path>');

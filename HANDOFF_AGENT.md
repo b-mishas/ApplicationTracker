@@ -19,7 +19,7 @@ main, tracking origin/main; not pushed, remote/CI unverified. Recent commits: 6c
 
 ## Verification
 
-Full `npm test` exit 0 after each change; templates match. The chunked pointer is not yet tried in a scheduled run. Codex reviewed the pointer change; its finding (whitespace removal hid label and path changes) is fixed. A scheduled run read the routine file through the pointer and passed the guard.
+Full `npm test` exit 0 after each change; templates match. A Cowork scheduled run with the new pointer, on a test folder holding only the routine, afterwards listed all 16 headings in order without rereading; the Code-tab scheduler was not tried. Codex reviewed the pointer change; its finding (whitespace removal hid label and path changes) is fixed. A scheduled run read the routine file through the pointer and passed the guard.
 
 ## Next action
 
@@ -28,6 +28,7 @@ Full `npm test` exit 0 after each change; templates match. The chunked pointer i
 - Push on request.
 
 No active operations.
+
 ## Run-order fix — 2026-11-30T18:40Z (Claude)
 
 Codex's 58fde51 orders runs by run-completion.json startedAt. Claude's review follow-up: run pairs of unknown order (same start time, or same minute without one) are found by grouping, linear in runs; a find they decided differently is listed `unclear run order (rate again)` (retry item `decide`), not a repair, so no start time is invented and a later run settles it. Routine and both copies updated; capture-check tests and npm test pass. Remote/CI unverified; no active operations.

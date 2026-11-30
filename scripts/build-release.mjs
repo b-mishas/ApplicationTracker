@@ -8,7 +8,12 @@ import JSZip from 'jszip';
 import {auditRelease} from './audit-release.mjs';
 const root=fileURLToPath(new URL('../',import.meta.url));
 const packageInfo=JSON.parse(await fs.readFile(path.join(root,'package.json'),'utf8'));
-const buildInfo={version:packageInfo.version,builtAt:new Date().toISOString()};
+const git=(...args)=>{const r=spawnSync('git',args,{cwd:root,encoding:'utf8',windowsHide:true});if(r.status!==0)throw Error('Build from a Git checkout; git '+args.join(' ')+' failed: '+(r.stderr||r.error));return r.stdout.trim();};
+// A release must match a commit, so a diagnostics file names the exact source. Test builds may opt out and are marked.
+const shipped=['app','templates','START_HERE.html','THIRD_PARTY_NOTICES.md','package.json','package-lock.json','scripts/runtime-manifest.json','Application Tracker.cmd','Restart tracker.cmd','Stop tracker.cmd','Application Tracker.command','Restart tracker.command','Stop tracker.command'];
+const uncommitted=git('status','--porcelain','--',...shipped);
+if(uncommitted&&process.env.JOBTRACKER_ALLOW_DIRTY_BUILD!=='1')throw Error('Commit these shipped files first, or set JOBTRACKER_ALLOW_DIRTY_BUILD=1 for a test build:\n'+uncommitted);
+const buildInfo={version:packageInfo.version,commit:git('rev-parse','HEAD'),...(uncommitted?{uncommitted:true}:{}),builtAt:new Date().toISOString()};
 const manifest=JSON.parse(await fs.readFile(new URL('./runtime-manifest.json',import.meta.url),'utf8'));
 const targets={
  'windows-x64':{filePart:'-win-x64.',runtime:'win-x64',os:'windows'},

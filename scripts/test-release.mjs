@@ -30,7 +30,8 @@ try{
   await auditRelease(candidate);
   const build=JSON.parse(await candidate.file('Application tracker/app/BUILD_INFO.json').async('string'));
   const pkg=JSON.parse(await candidate.file('Application tracker/app/package.json').async('string'));
-  assert.equal(build.version,pkg.version);assert(Number.isFinite(Date.parse(build.builtAt)));
+  assert.equal(build.version,pkg.version);assert(Number.isFinite(Date.parse(build.builtAt)));assert.match(build.commit,/^[0-9a-f]{40}$/);
+  if(build.uncommitted)console.warn(`WARNING: ${filename} is a test build with uncommitted changes; do not publish it.`);
   const names=Object.keys(candidate.files).filter(name=>!candidate.files[name].dir);
   const runtimeDirs=Object.keys(candidate.files).filter(name=>/^Application tracker\/runtime\/[^/]+\/$/.test(name));
   assert.deepEqual(runtimeDirs,[`Application tracker/runtime/${target.runtime}/`],`Expected exactly one runtime folder in ${filename}`);

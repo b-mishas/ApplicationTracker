@@ -4,6 +4,10 @@
 
 --------------------
 
+## 2026-11-30 — Releases record their commit (Claude)[​](#w9k5)
+
+- build-release.mjs records the commit in app/BUILD_INFO.json and refuses uncommitted shipped files (an explicit test-build override marks the build); test-release and diagnostics report it. README "Releasing" covers version raising and GitHub releases. Refusal, marked test build, release test and npm test verified.
+
 ## 2026-11-30 — Runs of unknown order: rerate instead of repair (Claude)[​](#mu9r)
 
 - Review of 58fde51 (Codex). `--open` grouped run pairs by start time and minute instead of comparing every pair with fresh file reads (quadratic in the number of runs). A tie no longer appears as an `unreadable ledger` asking to restore startedAt, which a run could only invent: a find that two runs of unknown order decided differently is listed `unclear run order (rate again)` and becomes a `decide` retry item; a later run's decision settles it, and identical decisions need nothing. Routine and test updated; capture-check tests and npm test pass.

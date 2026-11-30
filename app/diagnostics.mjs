@@ -41,7 +41,7 @@ export function diagnostics(root, runs = 5) {
   const names = fs.existsSync(folder) ? fs.readdirSync(folder).filter(n => fs.statSync(path.join(folder, n)).isDirectory()).sort().slice(-runs) : [];
   return {
     createdAt: new Date().toISOString(),
-    package: {version: info.version || null, builtAt: time(info.builtAt)},
+    package: {version: info.version || null, commit: /^[0-9a-f]{40}$/.test(info.commit) ? info.commit : null, uncommitted: info.uncommitted === true, builtAt: time(info.builtAt)},
     system: {platform: process.platform, arch: process.arch, node: process.version},
     setup: setup ? {updatedAt: time(setup.updatedAt), assistant: pick(setup.assistant, ['claude', 'codex']),
       steps: (Array.isArray(setup.steps) ? setup.steps : []).slice(0, 20).map(s => ({step: Number(s?.step) || null, status: pick(s?.status, ['done', 'skipped', 'blocked', 'failed']), note: mask(s?.note)}))} : null,
