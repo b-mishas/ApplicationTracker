@@ -17,7 +17,7 @@ The setup itself is a conversation: `START_HERE.html` gives you one instruction 
 4. **Approve** the profile, the employer list and the schedule when the assistant shows them.
 
 ## If Codex cannot create the automation itself
-Sidebar → *Automations* → *New automation* → name "Daily job search" → project = your job-search folder → paste the raw content of `agent/ROUTINE_PROMPT.filled.md` → schedule: weekdays at your time → choose an available model/reasoning setting with the assistant after checking current capabilities → permissions: a mode that lets it read and write inside the project without asking each time, with web access allowed → turn on *Run on this computer* and *Start each run in new chat* (otherwise every run continues the same chat) → if asked where it runs, choose the project folder itself (local), not a worktree or copy.
+Sidebar → *Automations* → *New automation* → name "Daily job search" → project = your job-search folder → paste the one-line prompt the assistant shows you (it tells the automation to read `agent/ROUTINE_PROMPT.filled.md`) → schedule: weekdays at your time → choose an available model/reasoning setting with the assistant after checking current capabilities → permissions: a mode that lets it read and write inside the project without asking each time, with web access allowed → turn on *Run on this computer* and *Start each run in new chat* (otherwise every run continues the same chat) → if asked where it runs, choose the project folder itself (local), not a worktree or copy.
 
 ## Every day
 - Keep the computer awake and the Codex app running at the scheduled time.

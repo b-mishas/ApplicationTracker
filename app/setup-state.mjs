@@ -7,7 +7,9 @@ import {withLock, writeJsonAtomic} from './store.mjs';
 import {employerWorkbook} from './employer-workbook.mjs';
 import {setupSearchProgress} from './setup-progress.mjs';
 
-export const TOPICS = {background:[1], roles:[2], seniority:[3], geography:[4], strengthsGaps:[5,6,7,9], calibration:[8], sources:[10], employers:[], personalSettings:[]};
+// The scheduled task's whole prompt: the run reads the approved file, so the task never holds a copy that can drift.
+export const TASK_PROMPT = 'Read "agent/ROUTINE_PROMPT.filled.md" in this folder and follow it exactly. It is the complete instruction for this run.';
+export const TOPICS ={background:[1], roles:[2], seniority:[3], geography:[4], strengthsGaps:[5,6,7,9], calibration:[8], sources:[10], employers:[], personalSettings:[]};
 const STATES = ['missing','draft','needs_answer','approved','needs_review'];
 // Blockers are reported in prerequisite order, so `next` follows the setup sequence rather than file order.
 const RANK = {setup_reset:0,capability:1,question:2,topic_review:2,profile:3,limitation:3,discovery:4,prompt:5,scope_review:6,final_approval:7};
@@ -49,8 +51,6 @@ async function reference(root,ref){
  assert(rel && !rel.startsWith('..') && !path.isAbsolute(rel),'Evidence escapes ROOT');
  return target;
 }
-// Schedulers reformat Markdown (blank lines, indentation, table padding, line endings; Claude 2026-11-30 rehearsals), so compare wording only.
-const installedText=text=>text.replace(/-{3,}/g,'---').replace(/\s+/g,'');
 export async function setupSnapshot(root){
  const profile=await optional(path.join(root,'profile/candidate_profile.md')) || '';
  const filled=await optional(path.join(root,'agent/ROUTINE_PROMPT.filled.md')) || '';
@@ -82,7 +82,7 @@ export async function setupSnapshot(root){
  const suitabilityBasis=digest({backgroundInputs,topics:['roles','seniority','geography'].map(id=>fingerprints[id]),rules:[sections[7]||null,sections[9]||null]});
  // Listing readers filter before returning finds; relaxing §7/§9 must revisit uncaptured openings.
  const scopeParts={search:digest({backgroundInputs,topics:['roles','seniority','geography','sources'].map(id=>fingerprints[id]),rules:[sections[7]||null,sections[9]||null],searchSettings}),employers:Object.fromEntries((employers||[]).map(e=>[e.Company,digest(e)]))};
- return {fingerprints,scope:digest(scopeParts),scopeParts,assessmentBasis,suitabilityBasis,promptValid,profileValid:!!profile && !profileProblems.length,profileProblems,sectionIds:Object.keys(sections).map(Number),linkedinDirectDisabled:/LinkedIn direct reading:\s*disabled/i.test(sections[10]||''),promptFingerprint:filled?hash(filled):null,personalPromptFingerprint:filled?hash(filled.includes('## Part B')?filled.slice(0,filled.indexOf('## Part B')):filled):null,installedPromptFingerprint:filled?hash(installedText(filled)):null,root:await fs.realpath(root)};
+ return {fingerprints,scope:digest(scopeParts),scopeParts,assessmentBasis,suitabilityBasis,promptValid,profileValid:!!profile && !profileProblems.length,profileProblems,sectionIds:Object.keys(sections).map(Number),linkedinDirectDisabled:/LinkedIn direct reading:\s*disabled/i.test(sections[10]||''),promptFingerprint:filled?hash(filled):null,personalPromptFingerprint:filled?hash(filled.includes('## Part B')?filled.slice(0,filled.indexOf('## Part B')):filled):null,root:await fs.realpath(root)};
 }
 export function validateSetup(state){
  assert(record(state) && state.schemaVersion===1,'Unsupported or malformed setup state; preserve it and recover explicitly');
@@ -182,7 +182,10 @@ const task=state.task?{id:state.task.id,platform:state.task.platform,schedule:st
   if(v){
    assert(v.operation===operation && v.context==='scheduled','Verification operation/context is stale');
    assert(task,'Missing installed task identity/schedule/ROOT');
-   assert(hash(installedText(await fs.readFile(await reference(root,state.task.promptEvidence),'utf8')))===snapshot.installedPromptFingerprint,'Installed prompt differs');
+   // Schedulers may rewrap, indent, add Markdown marks (` * >) or curl the quotes. Runs of spaces collapse to one, but a
+   // space added to or removed from the file path still fails; underscores stay, since they are part of the path.
+   const words=text=>text.replace(/[`*>"“”„]/g,'').replace(/\s+/g,' ').trim();
+   assert(words(await fs.readFile(await reference(root,state.task.promptEvidence),'utf8'))===words(TASK_PROMPT),'Installed task prompt is not the pointer from setup-state.mjs task-prompt');
    assert(v.gmail==='verified','Required Gmail access unverified');
    const report=await read(await reference(root,v.importReport));
    assert(report.exitCode===0 && report.status==='imported','Successful non-dry-run import report required');
@@ -256,8 +259,9 @@ if(process.argv[1] && path.resolve(process.argv[1])===fileURLToPath(import.meta.
  try{
   const args=process.argv.slice(2),command=args.shift(),option=name=>{const i=args.indexOf(name);return i<0?undefined:args[i+1];};
   const root=path.resolve(option('--root')||'.');
-  assert(['init','inspect','save','guard'].includes(command),'Use setup-state.mjs init|inspect|save|guard [--root ROOT] [--input FILE --expected-revision HASH]');
-  if(command==='guard')console.log(JSON.stringify(await setupGuard(root)));
+  assert(['init','inspect','save','guard','task-prompt'].includes(command),'Use setup-state.mjs init|inspect|save|guard|task-prompt [--root ROOT] [--input FILE --expected-revision HASH]');
+  if(command==='task-prompt')console.log(TASK_PROMPT);
+  else if(command==='guard')console.log(JSON.stringify(await setupGuard(root)));
   else{
    const result=command==='init'?await initializeSetup(root):command==='save'?await saveSetup(root,await read(option('--input')),option('--expected-revision')):await readSetup(root);
    console.log(JSON.stringify({...result,readiness:await inspectSetup(root,result.state)},null,2));

@@ -16,7 +16,7 @@ The setup itself is a conversation: `START_HERE.html` gives you one instruction 
 5. **Approve** the profile, the employer list and the settings table (sources, look-back, schedule, model, folder) when the assistant shows them.
 
 ## The scheduled task
-The assistant creates the daily task itself, paused, with your folder and the model already set, and then checks them. If it says it can only create a cloud routine or no task at all, create it yourself: in the desktop app open *Scheduled*, add a new task, choose your job-search folder and the model from the approved settings table, paste the whole text of `agent/ROUTINE_PROMPT.filled.md`, set the days and time, and leave it paused until the assistant says setup is ready. A cloud routine cannot reach the folder on your computer.
+The assistant creates the daily task itself, paused, with your folder and the model already set, and then checks them. If it says it can only create a cloud routine or no task at all, create it yourself: in the desktop app open *Scheduled*, add a new task, choose your job-search folder and the model from the approved settings table, paste the one-line prompt the assistant shows you (it tells the task to read `agent/ROUTINE_PROMPT.filled.md`), set the days and time, and leave it paused until the assistant says setup is ready. A cloud routine cannot reach the folder on your computer.
 
 ## Every day
 - Leave the computer on (sleep is fine only if it wakes up for the run) and the Claude desktop app open at the scheduled time. The task needs your computer because it works with your files.

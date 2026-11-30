@@ -5,7 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {spawnSync} from 'node:child_process';
-import {initializeSetup,readSetup,saveSetup,inspectSetup,setupSnapshot,setupGuard,validateSetup} from './setup-state.mjs';
+import {initializeSetup,readSetup,saveSetup,inspectSetup,setupSnapshot,setupGuard,validateSetup,TASK_PROMPT} from './setup-state.mjs';
 import {resetSetupScope} from './setup-reset.mjs';
 import {employerWorkbook} from './employer-workbook.mjs';
 import {diagnostics} from './diagnostics.mjs';
@@ -141,7 +141,7 @@ try{
  // Synthetic evidence tests consistency checks; these fixtures are not live platform acceptance.
  next=structuredClone(current.state);
  next.task={id:'fictional-task',platform:'codex',root, schedule:'Weekdays 08:00 Europe/Berlin',promptEvidence:'data/reports/installed-prompt.txt'};
- await put(next.task.promptEvidence,await fs.readFile(path.join(root,'agent/ROUTINE_PROMPT.filled.md'),'utf8'));
+ await put(next.task.promptEvidence,TASK_PROMPT);
  next=await approve(next);
  { // Migration: an approval saved under the old task-including fingerprint survives a later task change (Codex review).
   const legacy=structuredClone(next);legacy.finalApproval={...next.finalApproval,fingerprint:(await inspectSetup(root,next)).legacyConfiguration};
@@ -217,13 +217,18 @@ try{
  await put('data/reports/probe.json',{ok:false,results:[]});assert.equal((await inspectSetup(root,next)).scheduledOperationVerified,false);
  await put('data/reports/probe.json',{ok:true,results:[{name:'Storage and backup',ok:true}]});
  await put(next.task.promptEvidence,'drift');assert.equal((await inspectSetup(root,next)).scheduledOperationVerified,false);
- const installed=await fs.readFile(path.join(root,'agent/ROUTINE_PROMPT.filled.md'),'utf8');
- // The scheduler may reformat Markdown whitespace and table padding; wording changes still fail.
- for(const [name,variant] of [['CRLF line endings',installed.replace(/\r?\n/g,'\r\n')],['leading blank line','\n'+installed],['no final line break',installed.trimEnd()],['extra blank lines and indentation',installed.replace(/\n## /g,'\n\n  ## ')],['padded table',installed.replace(/\| --- \|/g,'| ------- |')]]){
-  await put(next.task.promptEvidence,variant);assert.equal((await inspectSetup(root,next)).scheduledOperationVerified,true,`readback with ${name} should verify`);
- }
- await put(next.task.promptEvidence,installed.replace('## Part B','## Part C'));assert.equal((await inspectSetup(root,next)).scheduledOperationVerified,false);
- await put(next.task.promptEvidence,installed);assert.equal((await inspectSetup(root,next)).scheduledOperationVerified,true);
+ // The task holds only the pointer; blank lines and indentation around it are fine; anything else fails, the full prompt included.
+ await put(next.task.promptEvidence,await fs.readFile(path.join(root,'agent/ROUTINE_PROMPT.filled.md'),'utf8'));assert.equal((await inspectSetup(root,next)).scheduledOperationVerified,false,'full prompt in the task should fail');
+ await put(next.task.promptEvidence,'\n\n  '+TASK_PROMPT+'  \r\n\r\n');assert.equal((await inspectSetup(root,next)).scheduledOperationVerified,true,'pointer with blank lines and indentation should verify');
+ await put(next.task.promptEvidence,TASK_PROMPT.replace('ROUTINE_PROMPT.filled.md','ROUTINE_PROMPT.md'));assert.equal((await inspectSetup(root,next)).scheduledOperationVerified,false);
+ // Rewrapped, double-spaced or with the file name in backticks: still the pointer.
+ await put(next.task.promptEvidence,TASK_PROMPT.replace('this folder','this\n  folder').replace('agent/ROUTINE_PROMPT.filled.md','`agent/ROUTINE_PROMPT.filled.md`').replace('. It','.  It'));assert.equal((await inspectSetup(root,next)).scheduledOperationVerified,true,'reformatted pointer should verify');
+ await put(next.task.promptEvidence,TASK_PROMPT.replace('"agent/','“agent/').replace('.md"','.md”'));assert.equal((await inspectSetup(root,next)).scheduledOperationVerified,true,'pointer with curly quotes should verify');
+ await put(next.task.promptEvidence,TASK_PROMPT.replace('follow it exactly','follow it'));assert.equal((await inspectSetup(root,next)).scheduledOperationVerified,false);
+ // The path is strict: a changed underscore or a space inside it fails.
+ for(const path of ['agent/ROUTINEPROMPT.filled.md','agent/ROUTINE_PROMPT .filled.md','agent /ROUTINE_PROMPT.filled.md'])
+  {await put(next.task.promptEvidence,TASK_PROMPT.replace('agent/ROUTINE_PROMPT.filled.md',path));assert.equal((await inspectSetup(root,next)).scheduledOperationVerified,false,`pointer with path ${path} should fail`);}
+ await put(next.task.promptEvidence,TASK_PROMPT);assert.equal((await inspectSetup(root,next)).scheduledOperationVerified,true);
  // A recorded model is part of the confirmed installation: recording or changing it needs fresh approval and verification.
  const operationWithoutModel=(await inspectSetup(root,next)).operation;assert.ok(operationWithoutModel);
  next.task.model='sonnet';const withModel=await inspectSetup(root,next);assert.equal(withModel.scheduledOperationVerified,false);assert.notEqual(withModel.operation,operationWithoutModel);
@@ -354,7 +359,7 @@ async function reviewFixes(){
   next=await approve(structuredClone((await readSetup(dir)).state));
   next.limitations=[{consequence:'Employer fallback for LinkedIn alerts',profileRef:'§10',acceptedBy:'user',acceptedAt:utc()}];next.discoveryRuns=[discovery];
   next.task={id:'fictional-task',platform:'claude',root:dir,schedule:'Weekdays 08:00 Europe/Vienna',promptEvidence:'data/reports/installed-prompt.txt'};
-  await put(next.task.promptEvidence,await text('agent/ROUTINE_PROMPT.filled.md'));
+  await put(next.task.promptEvidence,TASK_PROMPT);
   next=await approve(next);next.phase='active';current=await saveSetup(dir,next,(await readSetup(dir)).revision);
   const ready=await inspectSetup(dir,current.state),scope=ready.snapshot.scope,t0=Date.now();
   const at=s=>new Date(t0+s*1000).toISOString();

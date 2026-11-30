@@ -47,7 +47,7 @@ Safety rules (no applying, no messages, no sign-in, Gmail read-only), work order
 6. Whenever §8 or the strengths/gaps change, show the current fit scale first, then re-test it against the calibration examples as in setup step 4.
 7. Standing rules go into the profile (§9), never into coverage.json or a chat. Every "always" or "never" rule names the roles it covers (for example "roles in my role families", not "any role in my city").
 8. Do not add budgets or targets ("about 20 postings", "if time allows") anywhere; the agent treats them as permission to stop early.
-9. After changing the scheduled task's prompt, compare the installed text with `agent/ROUTINE_PROMPT.filled.md`; paste the raw file, never a rendered preview.
+9. The scheduled task's prompt is only the line `node app/setup-state.mjs task-prompt` prints, so changes to `agent/ROUTINE_PROMPT.filled.md` need no task update. A task that still holds the whole filled prompt gets that line instead.
 
 ## Changing things later — prompts that work
 Open a conversation with access to the job-search folder and send, for example:
@@ -59,7 +59,7 @@ Open a conversation with access to the job-search folder and send, for example:
 - "Read the last job-search summary and tell me why '…' got fit 2. If the profile caused it, propose a profile change."
 
 ## Updating to a newer package version
-Replace `agent/ROUTINE_PROMPT.md` Part B and `app/` with the new version; keep your `profile/`, `data/` and the filled Part A. Then ask the assistant: "Read `agent/CUSTOMIZE.md`, rebuild `agent/ROUTINE_PROMPT.filled.md` from the new Part B and my existing Part A, and update my scheduled task with it."
+Replace `agent/ROUTINE_PROMPT.md` Part B and `app/` with the new version; keep your `profile/`, `data/` and the filled Part A. Then ask the assistant: "Read `agent/CUSTOMIZE.md`, rebuild `agent/ROUTINE_PROMPT.filled.md` from the new Part B and my existing Part A." The scheduled task holds only a one-line prompt that reads this file, so it needs no change.
 
 ## Resumable setup and later reconfiguration
 

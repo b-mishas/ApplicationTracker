@@ -6,7 +6,7 @@ Remaining work: [PLAN.md](PLAN.md) ("Path to shipping" plus "Later, or only if n
 
 ## Scope and checkout
 
-main, tracking origin/main; not pushed, remote/CI unverified. HEAD f69893a, 11 commits ahead of origin (c3eebbe through f69893a). Uncommitted: Codex "continue" wording (guide, PLAN, roadmaps, feedback, HISTORY), readback fix (setup-state.mjs, test, setup prompt and copy, SETUP_WORKFLOW.md), final-rehearsal records. Untracked design/ and FROM_JOBTRACKER_2026-11-29.md left alone. JobTracker only read.
+main, tracking origin/main; not pushed, remote/CI unverified. HEAD 6ce8056, 12 commits ahead of origin (c3eebbe through 6ce8056). Only this line is uncommitted. Untracked design/ and FROM_JOBTRACKER_2026-11-29.md left alone. JobTracker only read.
 
 ## State after the Codex rehearsal (2026-11-30)
 
@@ -22,7 +22,7 @@ Full `npm test` exit 0 after each change; templates match. Prompt rules are unen
 ## Next action
 
 - Push on request.
-- Finish rehearsal findings (PLAN 1[​](#88gn)). Final rehearsal done 2026-11-30: setup and the unattended run passed; setup did not create the task and gave no copy box (feedback items 25–30, HISTORY). Readback now compares wording only (uncommitted).
+- Finish rehearsal findings (PLAN 1[​](#88gn)). Final rehearsal done 2026-11-30: setup and the unattended run passed; setup did not create the task and gave no copy box (feedback items 25–30, HISTORY). Readback now compares wording only. Scheduling rehearsal: setup declined to retype the 67,000-character prompt, so the task now holds a one-line pointer (setup-state.mjs task-prompt; uncommitted, tested). SetupRehearsal-Final refreshed with it; repeat the rehearsal (RUNBOOK-SCHEDULING.md).
 - START_HERE.html now tells Codex users to type "continue" when a search stops early (user-approved 2026-11-30).
 
 No active operations.
