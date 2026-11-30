@@ -80,7 +80,7 @@ Acceptance tasks (run as part of the M6 attended rehearsals):
 - ✅ Save agreed examples and explain remaining disagreement; require a reason that generalizes before changing a profile rule.
 - ✅ Add final assembled-profile approval after source and calibration decisions, plus a placeholder/contradiction review.
 - ✅ Give every setup message one pattern: what was saved, what comes next and why (one line each), then the questions grouped under topic headings. Open setup with a short plan and why the checks come first, so the first minutes are not silent. (M7.4 rehearsal feedback 1–3; instructions only, 2026-11-30.)
-- ✅ Show the stored 1–5 scale with four labels, Great fit (5), Worth trying (4), Borderline (3), Probably not for me (1–2), and let the user rate by number or label. Discuss disagreements across 2/3. (Feedback 4, user decision 2026-11-30; instructions only.)
+- ✅ Show the stored 1–5 scale with five labels, Perfect fit (5), Good fit (4), Possible fit (3), Weak fit (2), Marginal fit (1), and let the user rate by number or label. Discuss disagreements across 2/3. (Feedback 4, user decision 2026-11-30; instructions only.)
 - ✅ Propose about 10–15 employers in batches of about five, the user's named employers first, instead of 20–40 at once. (Feedback 5; instructions only, CUSTOMIZE.md too.)
 - ✅ Name the agent's own task-list items after the setup topics and tick them from inspect. Low priority: the app shows whatever the agent writes, so the prompt is the only lever. (Feedback 6; instructions only.)
 

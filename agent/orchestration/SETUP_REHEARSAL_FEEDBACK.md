@@ -20,7 +20,7 @@ Observations from the combined setup rehearsal (Sonnet 5.5, rehearsal installati
 
 4. **Fit rating 1–5 may be too detailed for the user.** A 1–3 scale would be enough for the user's verdict.
    - Constraint: 1–5 is built into the routine, profile §8, the importer, the tracker's Fit column and filter, and existing data; the 2/3 boundary decides what is "worth my attention".
-   - Decision (user, 2026-11-30): keep the stored 1–5 scale and show four labels: Great fit (5), Worth trying (4), Borderline (3), Probably not for me (1–2). The user rates by number or label, whichever is easier; a bare Probably not for me becomes 1 or 2 from the profile scale. Such positions stay in the tracker. Implemented in the setup prompt, profile, routine and CUSTOMIZE.md; tracker labels are a PLAN item.
+   - Decision (user, 2026-11-30): keep the stored 1–5 scale and show five labels: Perfect fit (5), Good fit (4), Possible fit (3), Weak fit (2), Marginal fit (1). The user rates by number or label, whichever is easier. Such positions stay in the tracker. Implemented in the setup prompt, profile, routine and CUSTOMIZE.md; tracker labels are a PLAN item.
 
 5. **"I'll propose 20–40 employers" is too much at once.**
    - Cause: step 6 says "normally 20–40 employers overall".

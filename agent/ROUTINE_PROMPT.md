@@ -171,7 +171,7 @@ Coverage-gap searches (profile): weekly unless the profile states another freque
 
 Assessment basis and availability are separate fields; obey the importer's evidence rules. Never label a record "Posting reviewed" when you saw only a title or a closure banner. Keep relevant Unverified candidates in the import and show their status in the summary. Do not add clearly closed vacancies as new; update existing records when closure is evidenced and the schema allows it.
 
-Fit: rate with the fit scale and bridgeable-gap rule in profile §8. Fixed frame: integers 1–5, 5 is best, null when not assessable; 3 or higher means worth the candidate's attention and counts as relevant. The candidate sees labels: Great fit (5), Worth trying (4), Borderline (3), Probably not for me (1–2). Fit measures skills and level only; never adjust it for country. Use the profile's strengths, confirmed gaps and calibration examples as reference points, not mechanical scoring rules. Never present literature familiarity as hands-on experience.
+Fit: rate with the fit scale and bridgeable-gap rule in profile §8. Fixed frame: integers 1–5, 5 is best, null when not assessable; 3 or higher means worth the candidate's attention and counts as relevant. The candidate sees labels: Perfect fit (5), Good fit (4), Possible fit (3), Weak fit (2), Marginal fit (1). Fit measures skills and level only; never adjust it for country. Use the profile's strengths, confirmed gaps and calibration examples as reference points, not mechanical scoring rules. Never present literature familiarity as hands-on experience.
 
 Reasoning: at most two sentences of specific matching evidence. Gaps: missing requirements marked essential or desirable, plus practical constraints (relocation, on-site days, contract length), kept distinct from skill gaps; list only requirements the candidate does not meet, never a met one (even marked "met"); do not repeat the reasoning. Preserve advertised titles, location restrictions and evidence.
 
@@ -256,7 +256,7 @@ Terse, telegraphic Markdown in the Part A language; no copied job-description te
 | --- | --- | --- | --- | --- | --- | --- |
 | 4 | Company | [Advertised title](direct-posting-url) | City / remote restriction | Open | Reviewed | few words |
 
-Availability and Assessment as actually saved. Fit: the label with its number, for example "Worth trying (4)"; add "provisional" for a title-only estimate; "Not assessed" when null. Newly added Closed records (normally not added) go last and are flagged. For fit 1–2, "Main gap" gives the reason for the low rating. Keep links clickable; escape `|` in titles. If nothing was added: "No new positions added".
+Availability and Assessment as actually saved. Fit: the label with its number, for example "Good fit (4)"; add "provisional" for a title-only estimate; "Not assessed" when null. Newly added Closed records (normally not added) go last and are flagged. For fit 1–2, "Main gap" gives the reason for the low rating. Keep links clickable; escape `|` in titles. If nothing was added: "No new positions added".
 
 **Flags** — urgent/passed deadlines; uncertain duplicates; rejected records; closures of Shortlisted records; records that could not be verified after three attempts; existing New/Shortlisted records requiring work authorization the candidate lacks; material title/location changes; relevant existing applications. Do not repeat new positions here unless a flag needs attention.
 

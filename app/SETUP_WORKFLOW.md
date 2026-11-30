@@ -12,7 +12,7 @@ This is the installed setup helper contract. Personal facts remain in the profil
 | 2 Background | CV or user facts, example context | Profile §1 drafts and separate historical reading evidence | Ask missing facts; do not invent experience |
 | 3 Interview | Supported facts and missing decisions | Profile §1–7/9 topic approvals | Save unknown/declined/not applicable and block dependent topics only |
 | 4 Calibration | Draft fit definitions and facts, full example reads | §8 approval plus calibration dependency fingerprint | Discuss threshold disagreements and revise general rules only |
-| 5 Interface | Runtime/ROOT and chosen export language/timezone | Documented settings, installation evidence | Preserve schema/code; fix setup cause |
+| 5 Interface | Runtime/ROOT and timezone (export language is set later in the tracker, not in setup) | Documented settings, installation evidence | Preserve schema/code; fix setup cause |
 | 6 Employers | Approved scope and existing workbook | Reviewed additions/edits, employer fingerprint | Revision conflict/Excel lock: reread or close Excel, preserve rows |
 | 7 Alerts | Sources and Gmail tools, label, look-back | §10 approval, Part A settings, Gmail evidence | No Gmail: operation blocked, not negative personal preference |
 | 8 LinkedIn | Available browser, user-established session | Capability evidence; explicit limitation and §10 consequence if accepted | Optional limitation needs consent; employer fallback |

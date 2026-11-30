@@ -11,7 +11,7 @@ The agent has three layers. Only the first two are personal.
 | Tracker | `app/`, `data/` | Nobody (the tracker manages itself) | Only via the tracker's documented settings |
 
 ## What stays identical (Part B)
-Safety rules (no applying, no messages, no sign-in, Gmail read-only), work order and completion checklist, subagent and ledger rules, Gmail checkpointing, how postings are read, verification states (Reviewed / Title only / Open / Closed / Unverified), the fixed fit frame (whole numbers 1–5, 5 best, 3 or higher = relevant; shown as Great fit, Worth trying, Borderline and Probably not for me), the work-authorization check, deadline handling, duplicate rules, batch and import procedure, coverage checkpoint format and the summary format. These rules keep the agent compatible with the tracker. Changing them breaks imports or makes results unreliable.
+Safety rules (no applying, no messages, no sign-in, Gmail read-only), work order and completion checklist, subagent and ledger rules, Gmail checkpointing, how postings are read, verification states (Reviewed / Title only / Open / Closed / Unverified), the fixed fit frame (whole numbers 1–5, 5 best, 3 or higher = relevant; shown as Perfect fit, Good fit, Possible fit, Weak fit and Marginal fit), the work-authorization check, deadline handling, duplicate rules, batch and import procedure, coverage checkpoint format and the summary format. These rules keep the agent compatible with the tracker. Changing them breaks imports or makes results unreliable.
 
 ## What must be rewritten for each person
 - Part A: name, one-line description, folder path, Gmail label, time zone, summary language.
