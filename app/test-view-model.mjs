@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import vm from 'node:vm';
 import {filterAndSort,choicesFor,columnValue,EMPTY,REJECTED_AFTER_INTERVIEW,APPLIED_TOTAL,INTERVIEW_TOTAL,OFFER_TOTAL} from './view-model.mjs';
 import {STATUS_VALUES,isRejectedAfterInterview,hasSentApplication,hasReceivedOffer,interviewDetails,updateStage,interviewHistoryText} from './status-history.mjs';
 const jobs=[
@@ -61,6 +63,31 @@ const moreOffers=[...applications,{id:'offer-new',status:'Offer',applicationDate
 assert.deepEqual(filterAndSort(moreOffers,groupedOptions).map(job=>job.id),['offer-new','older-high','empty','older-low','newest','unknown']);
 assert.deepEqual(filterAndSort(moreOffers,{...groupedOptions,direction:1}).map(job=>job.id),['older-high','offer-new','empty','older-low','newest','unknown']);
 console.log('PASS: Applied groups effective stages and sorts within each group.');
+
+const statisticsJobs=[
+ {id:'old',status:'Rejected',applicationDate:'2025-11-09',company:'Zulu',fit:2},
+ {id:'dismissed',status:'Dismissed',applicationDate:'2026-04-20',company:'Beta',fit:3},
+ {id:'new',status:'Applied',applicationDate:'2026-11-03',company:'Alpha',fit:4},
+ {id:'missing',status:'Dismissed',company:'Omega',fit:1}
+];
+const frontend=await readFile(new URL('./app.js',import.meta.url),'utf8');
+const filteredFunction=frontend.slice(frontend.indexOf('function filtered()'),frontend.indexOf('\n}',frontend.indexOf('function filtered()'))+2);
+const context=vm.createContext({filterAndSort,data:{jobs:statisticsJobs},filters:{},$:()=>({value:''}),sort:'applicationDate',direction:-1,APPLIED_TOTAL,INTERVIEW_TOTAL,OFFER_TOTAL});
+for(const preset of ['All',APPLIED_TOTAL,INTERVIEW_TOTAL,OFFER_TOTAL]){
+ context.selectedPreset=()=>preset;
+ vm.runInContext(filteredFunction,context);
+ assert.deepEqual(context.filtered().map(job=>job.id),['new','dismissed','old','missing'],preset+' descending dates');
+ context.direction=1;
+ assert.deepEqual(context.filtered().map(job=>job.id),['old','dismissed','new','missing'],preset+' ascending dates');
+ context.sort='company';
+ assert.deepEqual(context.filtered().map(job=>job.id),['new','dismissed','missing','old'],preset+' other columns');
+ context.sort='applicationDate';context.direction=-1;
+}
+for(const preset of ['New','Shortlisted','Urgent','In progress','Interviews',null]){
+ context.selectedPreset=()=>preset;
+ assert.deepEqual(context.filtered().map(job=>job.id),['new','old','dismissed','missing'],String(preset)+' keeps dismissal priority');
+}
+console.log('PASS: all statistics presets sort dismissed records by the selected column in both directions, retain missing dates last, and working/custom views keep dismissal priority.');
 
 const rejectionJobs=[
  {id:'direct',status:'Rejected'},

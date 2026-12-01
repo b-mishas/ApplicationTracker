@@ -4,6 +4,11 @@
 
 --------------------
 
+## 2026-12-01 — Statistics respect the selected sort[​](#pe7f)
+
+- Ported JobTracker 271ab9d87c6d277e342cc1f9edaf64b6f96c7121: All and the three historical Statistics presets no longer force Dismissed entries last. Working/custom views keep dismissal priority; Applied retains stage grouping. Default newest-first application dates, missing dates last and Fit tie-breaking remain. No schema, inventory or preference migration.
+- View-model (including actual frontend wiring), column-layout, Interviews, urgency and wrapper/API checks passed. Disposable Chrome at 1440/1000 CSS px and emulated scale 1.25 checked four Statistics presets, date/company directions, reload persistence, Reset and Applied grouping; screenshot inspected, no browser exceptions. Temporary fixtures/processes cleaned. No live restart or ZIP rebuild; Firefox/physical-device acceptance untested.
+
 ## 2026-12-01 — Minimal setup diagnostics (Codex)[​](#434x)
 
 Setup instructions now update the existing log at topic, blocker and user-wait boundaries and copy only the three readiness outcomes from inspect. Diagnostics export those timestamped snapshots, preserve older logs with unknown outcomes, report missing/unreadable inventory and setup logs, and work before jobs.json exists. Diagnostics fixtures (including an isolated early-install CLI export), template parity and all 19 setup-state scenarios passed. No live recipient rehearsal, package rebuild or commit.

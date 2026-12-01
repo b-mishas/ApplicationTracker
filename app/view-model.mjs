@@ -24,7 +24,7 @@ export function choicesFor(job,key){
  }
  return choices;
 }
-export function filterAndSort(jobs,{filters={},search='',sort='fit',direction=-1,prioritizeProgress=false}={}){
+export function filterAndSort(jobs,{filters={},search='',sort='fit',direction=-1,prioritizeProgress=false,dismissedLast=true}={}){
  const query=search.toLocaleLowerCase();
  return jobs.filter(j=>{
   if(query&&![j.company,j.title,j.group,j.reasoning,j.gaps,j.notes,j.locationRaw].join(' ').toLocaleLowerCase().includes(query))return false;
@@ -36,9 +36,11 @@ export function filterAndSort(jobs,{filters={},search='',sort='fit',direction=-1
    return String(j[key]??'').toLocaleLowerCase().includes(value.toLocaleLowerCase());
   });
  }).sort((a,b)=>{
-  // Dismissal has higher priority than the user's chosen column/direction.
-  const group=Number(a.status==='Dismissed')-Number(b.status==='Dismissed');
-  if(group)return group;
+  // Working views defer dismissed positions; statistics use the selected sort alone.
+  if(dismissedLast){
+   const group=Number(a.status==='Dismissed')-Number(b.status==='Dismissed');
+   if(group)return group;
+  }
   // Group stages first; the selected column still sorts within each group.
   if(prioritizeProgress){
    const rank={Offer:0,Interview:1,Applied:2};
