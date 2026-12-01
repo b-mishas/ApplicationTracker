@@ -8,6 +8,12 @@ import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 
 const readJson = file => { try { return JSON.parse(fs.readFileSync(file, 'utf8').replace(/^﻿/, '')); } catch { return null; } };
+// Report early installation failures without including file contents or paths.
+const fileStatus = (file, valid = value => value && typeof value === 'object' && !Array.isArray(value)) => {
+  try { const value = JSON.parse(fs.readFileSync(file, 'utf8').replace(/^\uFEFF/, '')); return valid(value) ? 'ok' : 'unreadable'; }
+  catch (error) { return error.code === 'ENOENT' ? 'missing' : 'unreadable'; }
+};
+const outcome = (value, allowed) => allowed.includes(value) ? value : null;
 const lines = file => { try { return fs.readFileSync(file, 'utf8').split(/\r?\n/).filter(l => l.trim()).map(l => { try { return JSON.parse(l); } catch { return null; } }); } catch { return []; } };
 // shortcut: masks URLs, email addresses and paths only; a company name the agent put into an error text stays. The routine forbids it.
 export const mask = value => String(value ?? '').slice(0, 300)
@@ -43,7 +49,16 @@ export function diagnostics(root, runs = 5) {
     createdAt: new Date().toISOString(),
     package: {version: info.version || null, commit: /^[0-9a-f]{40}$/.test(info.commit) ? info.commit : null, uncommitted: info.uncommitted === true, builtAt: time(info.builtAt)},
     system: {platform: process.platform, arch: process.arch, node: process.version},
+    files: {
+      inventory: fileStatus(path.join(root, 'jobs.json')),
+      setupLog: fileStatus(path.join(root, 'reports', 'setup-log.json'), value => value && typeof value === 'object' && Array.isArray(value.steps)),
+    },
     setup: setup ? {updatedAt: time(setup.updatedAt), assistant: pick(setup.assistant, ['claude', 'codex']),
+      outcomes: {
+        personalization: outcome(setup.outcomes?.personalization, ['ready', 'pending']),
+        scheduledOperation: outcome(setup.outcomes?.scheduledOperation, ['verified', 'unverified']),
+        initialSearch: outcome(setup.outcomes?.initialSearch, ['complete', 'partial', 'not_started']),
+      },
       steps: (Array.isArray(setup.steps) ? setup.steps : []).slice(0, 20).map(s => ({step: Number(s?.step) || null, status: pick(s?.status, ['done', 'skipped', 'blocked', 'failed']), note: mask(s?.note)}))} : null,
     runs: names.map(run => {
       const dir = path.join(folder, run), completion = readJson(path.join(dir, 'run-completion.json')) || {};
@@ -65,7 +80,6 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   const args = process.argv.slice(2), at = args.indexOf('--runs'), runs = at < 0 ? 5 : Number(args[at + 1]);
   if (!Number.isInteger(runs) || runs < 1 || args.length !== (at < 0 ? 0 : 2)) { console.error('Usage: node app/diagnostics.mjs [--runs N]'); process.exit(1); }
   const root = fileURLToPath(new URL('../data', import.meta.url));
-  if (!fs.existsSync(path.join(root, 'jobs.json'))) { console.error(`jobs.json not found in ${root}`); process.exit(2); }
   const out = path.join(root, 'exports', `diagnostics-${new Date().toISOString().replace(/[:.]/g, '-')}.json`);
   fs.mkdirSync(path.dirname(out), {recursive: true});
   fs.writeFileSync(out, JSON.stringify(diagnostics(root, runs), null, 2) + '\n');

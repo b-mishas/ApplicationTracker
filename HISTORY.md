@@ -4,6 +4,10 @@
 
 --------------------
 
+## 2026-12-01 — Minimal setup diagnostics (Codex)[​](#434x)
+
+Setup instructions now update the existing log at topic, blocker and user-wait boundaries and copy only the three readiness outcomes from inspect. Diagnostics export those timestamped snapshots, preserve older logs with unknown outcomes, report missing/unreadable inventory and setup logs, and work before jobs.json exists. Diagnostics fixtures (including an isolated early-install CLI export), template parity and all 19 setup-state scenarios passed. No live recipient rehearsal, package rebuild or commit.
+
 ## 2026-11-30 — Releases record their commit (Claude)[​](#w9k5)
 
 - build-release.mjs records the commit in app/BUILD_INFO.json and refuses uncommitted shipped files (an explicit test-build override marks the build); test-release and diagnostics report it. README "Releasing" covers version raising and GitHub releases. Refusal, marked test build, release test and npm test verified.

@@ -42,6 +42,16 @@ try {
   assert.equal(r.summarySaved, true);
   assert.equal(out.runs[0].log, null);
   assert.deepEqual(out.setup.steps[1], {step: 7, status: 'blocked', note: 'Gmail connector missing for <email>'});
+  assert.deepEqual(out.files, {inventory: 'ok', setupLog: 'ok'});
+  assert.deepEqual(out.setup.outcomes, {personalization: null, scheduledOperation: null, initialSearch: null});
+  put('data/reports/setup-log.json', {steps: [], outcomes: {personalization: 'ready', scheduledOperation: 'unverified', initialSearch: 'partial', private: 'PROFILE_SECRET'}});
+  assert.deepEqual(diagnostics(root).setup.outcomes, {personalization: 'ready', scheduledOperation: 'unverified', initialSearch: 'partial'});
+  put('data/reports/setup-log.json', {steps: [], outcomes: {personalization: 'PROFILE_SECRET', scheduledOperation: null}});
+  assert(!JSON.stringify(diagnostics(root)).includes('PROFILE_SECRET'));
+  put('data/reports/setup-log.json', '{broken');
+  assert.equal(diagnostics(root).files.setupLog, 'unreadable');
+  put('data/reports/setup-log.json', {steps: 'broken'});
+  assert.equal(diagnostics(root).files.setupLog, 'unreadable');
   assert.equal(out.package.version, '0.1.0'); assert.equal(out.package.commit, 'b37c09b'.padEnd(40, '0')); assert.equal(out.package.uncommitted, false);
   assert.equal(mask('mail a@b.co, see /Users/jane/x'), 'mail <email>, see <path>');
   // Codex review: paths with spaces, quoted paths, UNC and temp folders leave no part of a name behind.
@@ -52,6 +62,16 @@ try {
   // CLI rejects bad arguments before touching any data folder.
   const cli = fileURLToPath(new URL('./diagnostics.mjs', import.meta.url));
   assert.throws(() => execFileSync(process.execPath, [cli, '--runs', 'x'], {stdio: 'pipe'}), /Usage/);
+  // A fresh incomplete installation must still produce a report, without real user data.
+  const early = path.join(directory, 'early');
+  fs.mkdirSync(path.join(early, 'app'), {recursive: true});
+  fs.copyFileSync(cli, path.join(early, 'app', 'diagnostics.mjs'));
+  execFileSync(process.execPath, [path.join(early, 'app', 'diagnostics.mjs')]);
+  const exports = path.join(early, 'data', 'exports');
+  const earlyReport = JSON.parse(fs.readFileSync(path.join(exports, fs.readdirSync(exports)[0]), 'utf8'));
+  assert.deepEqual(earlyReport.files, {inventory: 'missing', setupLog: 'missing'});
+  assert.equal(earlyReport.setup, null);
+  assert.deepEqual(earlyReport.runs, []);
   console.log('diagnostics: all scenarios passed');
 } finally {
   fs.rmSync(directory, {recursive: true, force: true});
