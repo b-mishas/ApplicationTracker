@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import {fileURLToPath} from 'node:url';
 import {spawnSync} from 'node:child_process';
 import crypto from 'node:crypto';
+import {styleText} from 'node:util';
 import net from 'node:net';
 import JSZip from 'jszip';
 import {auditRelease} from './audit-release.mjs';
@@ -31,7 +32,7 @@ try{
   const build=JSON.parse(await candidate.file('Application tracker/app/BUILD_INFO.json').async('string'));
   const pkg=JSON.parse(await candidate.file('Application tracker/app/package.json').async('string'));
   assert.equal(build.version,pkg.version);assert(Number.isFinite(Date.parse(build.builtAt)));assert.match(build.commit,/^[0-9a-f]{40}$/);
-  if(build.uncommitted)console.warn(`WARNING: ${filename} is a test build with uncommitted changes; do not publish it.`);
+  if(build.uncommitted)console.warn(styleText('yellow','WARNING:')+` ${filename} is a test build with uncommitted changes; do not publish it.`);
   const names=Object.keys(candidate.files).filter(name=>!candidate.files[name].dir);
   const runtimeDirs=Object.keys(candidate.files).filter(name=>/^Application tracker\/runtime\/[^/]+\/$/.test(name));
   assert.deepEqual(runtimeDirs,[`Application tracker/runtime/${target.runtime}/`],`Expected exactly one runtime folder in ${filename}`);
@@ -57,7 +58,7 @@ try{
    assert.equal(candidate.file(`Application tracker/runtime/${target.runtime}/node`).unixPermissions&0o777,0o755);
    for(const name of own)assert(!((await candidate.file('Application tracker/'+name).async('string')).includes('\r')),`${filename} contains CRLF in ${name}`);
   }
-  console.log(`PASS: ${filename} audit, checksum, current app files, one runtime, platform starters${target.os==='mac'?', Mac executable permissions':''}.`);
+  console.log(styleText('green','PASS:')+` ${filename} audit, checksum, current app files, one runtime, platform starters${target.os==='mac'?', Mac executable permissions':''}.`);
   if(target.runtime===`${process.platform==='win32'?'win':'darwin'}-${process.arch}`)zip=candidate;
  }
  if(!zip)throw Error('No release archive matches this host');
@@ -97,7 +98,7 @@ try{
  const stopped=spawnSync(command,stopArgs,{env,encoding:'utf8',timeout:30000,windowsHide:true,windowsVerbatimArguments:process.platform==='win32'});
  assert.equal(stopped.status,0,stopped.stderr||stopped.stdout);
  assert.match(stopped.stdout,/Application tracker stopped\./);
- console.log('PASS: clean host ZIP extraction in a path with spaces/&; Start and Stop without global Node; repeat launch; empty UI/inventory; self-check; Excel download; neutral settings; private-file exclusion.');
+ console.log(styleText('green','PASS:')+' clean host ZIP extraction in a path with spaces/&; Start and Stop without global Node; repeat launch; empty UI/inventory; self-check; Excel download; neutral settings; private-file exclusion.');
 }finally{
  if(directory){try{const runtime=path.join(directory,'runtime',`${process.platform==='win32'?'win':'darwin'}-${process.arch}`,process.platform==='win32'?'node.exe':'node');spawnSync(runtime,[path.join(directory,'app/launch.mjs'),'--stop'],{env:{...process.env,JOBTRACKER_DATA_DIR:path.join(directory,'data'),JOBTRACKER_SETTINGS_FILE:path.join(directory,'settings/tracker.json'),JOBTRACKER_NO_BROWSER:'1'},timeout:10000,windowsHide:true});}catch{}}
  await fs.rm(temp,{recursive:true,force:true,maxRetries:10,retryDelay:500});
