@@ -1,5 +1,5 @@
 // Shared field definitions keep the browser form and server validation in agreement.
-import {STATUS_VALUES, effectiveStatus, interviewDetails, interviewHistoryText, updateStage, validStageDate, StatusHistoryError} from './status-history.mjs';
+import {STATUS_VALUES, effectiveStatus, interviewDetails, interviewHistoryText, updateStage, validStageDate, validateInterviews, milestoneSignature, StatusHistoryError} from './status-history.mjs';
 
 export const entryFields = [
  ['company','Company','text','Position',200], ['title','Position','text','Position',300],
@@ -15,6 +15,7 @@ export const entryFields = [
  ['applicationDeadline','Deadline','date','Location'],
  ['status','Status',STATUS_VALUES,'Application'], ['urgent','Urgent','boolean','Application'],
  ['applicationDate','Application date','date','Application'], ['interviewDate','Interview date','date','Application'],
+ ['interviews','Interviews','json','Application'],
  ['offerDate','Offer date','date','Application'], ['interviewOutcomeDate','Rejection / withdrawal date','date','Application'],
  ['applicationStatusText','Application status text','text','Application',2000],
  ['notes','Notes','textarea','Application',50000],
@@ -59,6 +60,7 @@ export function validateEntryChanges(job,changes,{isCountryCode=code=>/^[A-Z]{2}
  if(!changes||typeof changes!=='object'||Array.isArray(changes))fail('changes','expected an object.');
  const definitions=new Map(fieldsFor(job).map(field=>[field[0],field]));
  for(const [key,value] of Object.entries(changes)){
+  if(key==='interviews'){validateInterviews(value);continue;}
   if(unsafeKeys.has(key)||readOnlyFields.has(key))fail(key,'this field is read-only.');
   if(key==='sources'){
    if(!Array.isArray(value)||value.length>100)fail(key,'expected up to 100 listing URLs.');
@@ -94,18 +96,18 @@ export function applyEntryChanges(job,changes,today,options){
   if(Object.hasOwn(changes,'linkType')&&changes.linkType!==primary.linkType)fail('linkType','must match the primary source.');
   changes={...changes,linkType:primary.linkType};
  }
- const stageKeys=['status','applicationDate','interviewDate','offerDate','interviewOutcomeDate'];
+ const stageKeys=['status','applicationDate','interviewDate','offerDate','interviewOutcomeDate','interviews'];
  if(stageKeys.some(key=>Object.hasOwn(changes,key)))updateStage(job,{...changes,status:changes.status??oldStatus},today);
  // Date corrections are independent of the current stage. Only a real stage
  // transition applies the existing automatic milestone reset/prefill rules.
  if(effectiveStatus(job)===oldStatus){
-  for(const key of stageKeys.slice(1))if(Object.hasOwn(changes,key))job[key]=changes[key];
+  for(const key of stageKeys.slice(1).filter(key=>!['interviewDate','interviews'].includes(key)))if(Object.hasOwn(changes,key))job[key]=changes[key];
  }
  for(const [key,value] of Object.entries(changes))if(!stageKeys.includes(key))job[key]=structuredClone(value);
  // A simultaneous checkbox edit cannot retain urgency on a new application.
  if(oldStatus!==effectiveStatus(job)&&job.status==='Applied')job.urgent=false;
  if(Object.hasOwn(changes,'countries'))job.country=job.countries.join(', ');
- if(!Object.hasOwn(changes,'applicationStatusText')&&(oldStatus!==effectiveStatus(job)||previous.applicationDate!==job.applicationDate||JSON.stringify(interviewDetails(previous))!==JSON.stringify(interviewDetails(job))))delete job.applicationStatusText;
+ if(!Object.hasOwn(changes,'applicationStatusText')&&(oldStatus!==effectiveStatus(job)||previous.applicationDate!==job.applicationDate||milestoneSignature(previous)!==milestoneSignature(job)))delete job.applicationStatusText;
  if(oldStatus!==effectiveStatus(job)&&job.status==='Dismissed')job.dismissedFromStatus=oldStatus;
  if(oldStatus!==effectiveStatus(job)&&previous.status==='Dismissed')delete job.dismissedFromStatus;
 }

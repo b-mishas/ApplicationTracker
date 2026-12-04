@@ -63,6 +63,13 @@ try{
  const installationCheck=await selfCheck({root,settings,employers,requireConfigured:true});assert.equal(installationCheck.ok,true,JSON.stringify(installationCheck));assert.equal((await selfCheck({root:path.join(temp,'missing'),settings,employers})).ok,false);await assert.rejects(()=>fs.stat(path.join(temp,'missing')));ok('Installation self-check distinguishes working and missing storage');
  // A repeated check reuses one folder and deletes nothing, so folders without delete permission pass.
  assert.equal((await selfCheck({root,settings,employers})).ok,true);assert.deepEqual((await fs.readdir(root)).filter(n=>n.startsWith('.self-check')),[]);assert.ok((await fs.stat(path.join(root,'reports','self-check','jobs.json'))).isFile());assert.ok((await fs.readdir(path.join(root,'reports','self-check'))).filter(n=>n.startsWith('jobs.json.lock.released-')).length>=2,'self-check releases its lock by renaming and keeps earlier released locks');ok('Repeated self-check reuses data/reports/self-check without deleting');
+ // Self-check is a current-format storage probe, never a repeated database migration.
+ const probeRoot=path.join(root,'reports','self-check'),probeReports=path.join(probeRoot,'reports');
+ const priorProbeAudits=await fs.readdir(probeReports).catch(error=>{if(error.code!=='ENOENT')throw error;return [];});
+ assert.equal(JSON.parse(await fs.readFile(path.join(probeRoot,'jobs.json'),'utf8')).schemaVersion,2);
+ assert.equal((await selfCheck({root,settings,employers})).ok,true);
+ assert.deepEqual(await fs.readdir(probeReports).catch(error=>{if(error.code!=='ENOENT')throw error;return [];}),priorProbeAudits,'A repeated self-check cannot create migration reports');
+ ok('Current-schema self-check makes no migration audit on repeated runs');
  server=fork(fileURLToPath(new URL('server.mjs',import.meta.url)),[],{env:{...process.env,PORT:'0',JOBTRACKER_DATA_DIR:root,JOBTRACKER_SETTINGS_FILE:config},silent:true});
  const started=await new Promise((resolve,reject)=>{const t=setTimeout(()=>reject(Error('Server startup timeout')),10000);server.once('message',m=>{clearTimeout(t);resolve(m);});server.once('error',e=>{clearTimeout(t);reject(e);});});
  const base=started.url;const countries=await (await fetch(base+'/api/countries')).json();assert(countries.includes('DE')&&countries.includes('GB')&&countries.includes('JP'));assert.equal(new Set(countries).size,countries.length);const cfg=await (await fetch(base+'/api/settings')).json();assert.equal(cfg.ready,true);

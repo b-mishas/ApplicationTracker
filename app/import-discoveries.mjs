@@ -303,7 +303,7 @@ export async function deleteRecords({root = dataRoot, ids, dryRun = false, lock,
       for (const id of wanted) {
         const rec = data.jobs.find(r => r.id === id);
         if (!rec) { errors.push(`${id}: no such record`); continue; }
-        if (!['New', 'Dismissed'].includes(rec.status) || rec.notes || rec.applicationDate || rec.statusHistory?.length || Object.hasOwn(rec,'interviewDate') || rec.interviewOutcome || rec.interviewOutcomeDate || rec.offerDate) errors.push(`${id} (${rec.company} | ${rec.title}): has user data (status ${rec.status}, notes, application or milestone dates, or status history); not deleted`);
+        if (!['New', 'Dismissed'].includes(rec.status) || rec.notes || rec.applicationDate || rec.urgent || rec.interviews?.length || rec.statusHistory?.length || Object.hasOwn(rec,'interviewDate') || rec.interviewOutcome || rec.interviewOutcomeDate || rec.offerDate) errors.push(`${id} (${rec.company} | ${rec.title}): has user data (status ${rec.status}, notes, application or milestone dates, or status history); not deleted`);
         else removed.push({id, company: rec.company, title: rec.title, city: rec.city, status: rec.status});
       }
       if (errors.length) throw new DataError(errors.join('; '));

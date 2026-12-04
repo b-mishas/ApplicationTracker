@@ -4,6 +4,8 @@
 import {readFile, rename, mkdir, copyFile, open, unlink, readdir} from 'node:fs/promises';
 import path from 'node:path';
 import crypto from 'node:crypto';
+import {isDeepStrictEqual} from 'node:util';
+import {INVENTORY_SCHEMA_VERSION,inventoryVersion,upgradeInventory,validateInventory,verifyPreservation} from './inventory-format.mjs';
 import {ensureGroupColours} from './group-colours.mjs';
 import {STATUS_VALUES,validateMilestones} from './status-history.mjs';
 
@@ -50,11 +52,14 @@ export async function withLock(root, fn, {timeoutMs = 15000, noDelete = false, o
 
 export function assertValidData(data) {
   if (!data || typeof data !== 'object' || !Array.isArray(data.jobs)) throw new DataError('jobs.json must be an object with a jobs array.');
+  const version=inventoryVersion(data);
+  try{validateInventory(data);}catch(error){throw new DataError(error.message);}
   const ids = new Set();
   for (const j of data.jobs) {
     if (!j || typeof j.id !== 'string' || !j.id) throw new DataError('A position has no id.');
     if (ids.has(j.id)) throw new DataError(`Duplicate position id ${j.id}.`);
     ids.add(j.id);
+    if(version===2&&Object.hasOwn(j,'interviewDate'))throw new DataError('Schema 2 cannot store legacy interviewDate.');
     if (!STATUSES.includes(j.status)) throw new DataError(`Position ${j.id} has invalid status ${j.status}.`);
     try{validateMilestones(j);}catch(error){throw new DataError(`Position ${j.id}: ${error.message}`);}
   }
@@ -62,14 +67,16 @@ export function assertValidData(data) {
 
 export async function readState(root) {
   const raw = (await readFile(path.join(root, 'jobs.json'), 'utf8')).replace(/^﻿/, '');
-  return {raw, data: JSON.parse(raw), revision: revision(raw)};
+  const data=JSON.parse(raw);inventoryVersion(data);
+  return {raw, data, revision: revision(raw)};
 }
 
-async function atomicWrite(file, text, beforeRename) {
+async function atomicWrite(file, text, beforeRename, verifyTemporary) {
   const tmp = `${file}.${process.pid}.${crypto.randomBytes(3).toString('hex')}.tmp`;
   try {
     const h = await open(tmp, 'w');
     try { await h.writeFile(text); await h.sync(); } finally { await h.close(); }
+    if(verifyTemporary)await verifyTemporary(tmp);
     if (beforeRename) await beforeRename();
     for (let attempt = 0; ; attempt++) {
       try { await rename(tmp, file); return; }
@@ -79,23 +86,39 @@ async function atomicWrite(file, text, beforeRename) {
 }
 
 // mutate(data) edits the parsed data in place and may return {skipWrite:true, ...extra}. Returns {...extra, revision, written, backup}.
-export async function commit(root, mutate, {expectedRevision, lock, beforeRename, tag = 'jobs'} = {}) {
+export async function commit(root, mutate, {expectedRevision, lock, beforeRename, tag = 'jobs', verifyTemporary, updateGroupColours=true} = {}) {
   return withLock(root, async () => {
     const file = path.join(root, 'jobs.json');
-    const {raw, data, revision: current} = await readState(root);
+    const {data:original, revision: current} = await readState(root);
     if (expectedRevision && expectedRevision !== current) throw new ConflictError('The file changed. Reload before saving; copy any unsaved notes first.');
-    ensureGroupColours(data);
+    assertValidData(original);
+    // Every writer uses the same checked conversion before its requested edit.
+    const plan=upgradeInventory(original),data=plan.data;
+    assertValidData(data);
+    if(plan.needed)verifyPreservation(original,data);
+    if(updateGroupColours)ensureGroupColours(data);
     const result = (await mutate(data)) || {};
     if (result.skipWrite) return {...result, revision: current, written: false};
-    ensureGroupColours(data);
+    if(inventoryVersion(data)!==INVENTORY_SCHEMA_VERSION)throw new DataError('A write cannot downgrade the inventory schema version.');
+    if(updateGroupColours)ensureGroupColours(data);
     assertValidData(data);
     const next = JSON.stringify(data, null, 2) + '\n';
-    JSON.parse(next);
     await mkdir(path.join(root, 'backups'), {recursive: true});
     const backup = path.join('backups', `${tag}-${Date.now()}-${crypto.randomBytes(3).toString('hex')}.json`);
     await copyFile(file, path.join(root, backup));
-    await atomicWrite(file, next, beforeRename);
-    return {...result, revision: revision(next), written: true, backup};
+    const metadata={backup,revision:current,targetRevision:revision(next)};
+    let report;
+    await atomicWrite(file,next,beforeRename,async tmp=>{
+      // Optional test hooks cannot bypass mandatory validation of the staged bytes.
+      if(verifyTemporary)await verifyTemporary(tmp,metadata);
+      const staged=JSON.parse(await readFile(tmp,'utf8'));assertValidData(staged);
+      if(!isDeepStrictEqual(staged,data))throw new DataError('Staged inventory differs from the verified write plan.');
+      if(plan.needed){
+        report=path.join('reports','inventory-migration-'+Date.now()+'-'+crypto.randomBytes(3).toString('hex')+'.json');
+        await writeJsonAtomic(path.join(root,report),{from:plan.from,to:plan.to,ids:plan.changes,positionsBefore:original.jobs.length,positionsAfter:staged.jobs.length,...metadata,checks:'Passed: conversion preserves unrelated fields/counts/history; staged file matches the validated edit. Replacement attempted only after this report.'});
+      }
+    });
+    return {...result, revision: revision(next), written: true, backup,...(report?{report}:{})};
   }, lock);
 }
 

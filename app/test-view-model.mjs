@@ -184,19 +184,19 @@ assert.equal(interviewHistoryText(clearedMilestones),'');
 for(const status of ['New','Shortlisted','Applied']){
  const job={...legacyMilestones};
  updateStage(job,{status},'2026-11-17');
- assert.equal(job.interviewDate,'');assert.equal(job.offerDate,'');
+ assert.equal(interviewDetails(job).interviewDate,'');assert.equal(job.offerDate,'');
  assert.equal(interviewDetails(job).hasInterview,false);assert.equal(hasReceivedOffer(job),false);
  assert.equal(filterAndSort([job],{filters:{status:[INTERVIEW_TOTAL,OFFER_TOTAL]}}).length,0);
 }
 const correction={status:'Applied'};
 updateStage(correction,{status:'Interview'},'2026-11-17');
-assert.equal(correction.interviewDate,'');
+assert.equal(interviewDetails(correction).interviewDate,'');
 updateStage(correction,{status:'Interview',interviewDate:''},'2026-11-17');
 updateStage(correction,{status:'Interview'},'2026-11-18');
-assert.equal(correction.interviewDate,'');assert.equal(interviewDetails(correction).hasInterview,true);
+assert.equal(interviewDetails(correction).interviewDate,'');assert.equal(interviewDetails(correction).hasInterview,true);
 updateStage(correction,{status:'Applied'},'2026-11-18');
 updateStage(correction,{status:'Interview'},'2026-11-19');
-assert.equal(correction.interviewDate,'');
+assert.equal(interviewDetails(correction).interviewDate,'');
 updateStage(correction,{status:'Offer'},'2026-11-20');
 updateStage(correction,{status:'Withdrawn'},'2026-11-21');
 assert.equal(hasReceivedOffer(correction),true);
@@ -221,7 +221,7 @@ for (const [status,key,predicate,total] of [
 const oldOutcome={status:'Interview',interviewOutcome:'Offer',interviewDate:'2026-11-01',offerDate:''};
 updateStage(oldOutcome,{status:'Offer'},'2026-11-18');
 assert.equal(oldOutcome.status,'Offer');assert.equal(Object.hasOwn(oldOutcome,'interviewOutcome'),false);
-assert.equal(oldOutcome.interviewDate,'2026-11-01');assert.equal(oldOutcome.offerDate,'');
+assert.equal(interviewDetails(oldOutcome).interviewDate,'2026-11-01');assert.equal(oldOutcome.offerDate,'');
 console.log('PASS: date OR current-status totals, invalid dates, and legacy outcome normalization without inventing dates.');
 
 // Every departure must preserve or clear dates according to the destination.
@@ -230,7 +230,7 @@ for (const destination of STATUS_VALUES) {
  if (destination !== 'Interview') {
   const job={status:'Interview',interviewDate:interviewDay};
   updateStage(job,{status:destination},transitionDay);
-  assert.equal(job.interviewDate,['New','Shortlisted','Applied'].includes(destination)?'':interviewDay,'Interview -> '+destination);
+  assert.equal(interviewDetails(job).interviewDate,['New','Shortlisted','Applied'].includes(destination)?'':interviewDay,'Interview -> '+destination);
  }
  if (destination !== 'Offer') {
   const job={status:'Offer',interviewDate:interviewDay,offerDate:offerDay};
@@ -252,12 +252,12 @@ for (const [status,key] of [['Applied','applicationDate'],['Offer','offerDate'],
 }
 const futureInterview={status:'Applied'};
 updateStage(futureInterview,{status:'Interview'},transitionDay);
-assert.equal(futureInterview.interviewDate,'');
+assert.equal(interviewDetails(futureInterview).interviewDate,'');
 updateStage(futureInterview,{status:'Interview',interviewDate:interviewDay},transitionDay);
 updateStage(futureInterview,{status:'Offer'},transitionDay);
-assert.equal(futureInterview.interviewDate,interviewDay);
+assert.equal(interviewDetails(futureInterview).interviewDate,interviewDay);
 updateStage(futureInterview,{status:'Dismissed'},transitionDay);
-assert.equal(futureInterview.interviewDate,interviewDay);assert.equal(futureInterview.offerDate,transitionDay);
+assert.equal(interviewDetails(futureInterview).interviewDate,interviewDay);assert.equal(futureInterview.offerDate,transitionDay);
 console.log('PASS: all interview/offer departure dates, today defaults, blank interview default, explicit dates and same-status clear preservation.');
 
 const lastInterviews=[

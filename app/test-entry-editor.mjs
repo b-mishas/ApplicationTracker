@@ -1,3 +1,4 @@
+import {interviewDetails} from './status-history.mjs';
 // Exercise real transactions against disposable data, never the live inventory.
 import assert from 'node:assert/strict';
 import {mkdtemp,writeFile,readFile,readdir,rm} from 'node:fs/promises';
@@ -39,12 +40,12 @@ try{
  assert.equal(edited.job.id,original.id);assert.equal(edited.job.firstSeen,changes.firstSeen);
  assert.deepEqual(edited.job.statusHistory,original.statusHistory);
  assert.deepEqual((await state()).data.jobs[1],fixtures.jobs[1]);
- const backups=await readdir(path.join(directory,'backups'));assert.equal(backups.length,1);
+ const backups=(await readdir(path.join(directory,'backups'))).filter(name=>name.startsWith('jobs-'));assert.equal(backups.length,1);
  assert.deepEqual(JSON.parse(await readFile(path.join(directory,'backups',backups[0]),'utf8')).jobs[0],original);
  assert.equal((await patch({id:original.id,revision:initial.revision,changes:{notes:'Stale write'}})).status,409);
  const noOp=await patch({id:original.id,revision:edited.revision,changes:{notes:changes.notes}});
  assert.equal(noOp.status,200);assert.equal((await noOp.json()).undoToken,undefined);
- assert.equal((await readdir(path.join(directory,'backups'))).length,1);
+ assert.equal((await readdir(path.join(directory,'backups'))).length,2,'Migration and the first edit are backed up; no-op adds nothing');
  const undoneResponse=await patch({id:original.id,revision:edited.revision,quickAction:'undo',undoToken:edited.undoToken});
  assert.equal(undoneResponse.status,200);const undone=await undoneResponse.json();
  assert.deepEqual(withoutTimestamp(undone.job),original);
@@ -89,7 +90,7 @@ try{
  applyEntryChanges(transition,{status:'Interview',interviewDate:'2026-11-26',applicationStatusText:'My wording'},'2026-11-25');
  applyEntryChanges(transition,{notes:'Changed notes'},'2026-11-25');assert.equal(transition.applicationStatusText,'My wording');
  applyEntryChanges(transition,{status:'Offer',offerDate:'2026-11-27'},'2026-11-25');assert.equal(transition.applicationStatusText,undefined);
- applyEntryChanges(transition,{status:'Applied'},'2026-11-25');assert.equal(transition.interviewDate,'');assert.equal(transition.offerDate,'');
+ applyEntryChanges(transition,{status:'Applied'},'2026-11-25');assert.equal(interviewDetails(transition).interviewDate,'');assert.equal(transition.offerDate,'');
  const legacy={...original,postedDate:'legacy date',legacyNull:null};
  applyEntryChanges(legacy,{notes:'Legacy preserved'},'2026-11-25');assert.equal(legacy.postedDate,'legacy date');assert.equal(legacy.legacyNull,null);
  assert.throws(()=>validateEntryChanges(original,{statusHistory:[]}),/read-only/);
@@ -202,7 +203,7 @@ try{
  assert.equal(restoreResponse.status,200);assert.deepEqual(withoutTimestamp((await restoreResponse.json()).job),withoutTimestamp(pendingApplication.job));
  const undated={...original,status:'Applied',applicationDate:''};applyEntryChanges(undated,{notes:'Unrelated correction',applicationDate:''},'2026-11-28');assert.equal(undated.status,'Applied');
  const backward={...original,status:'Applied',applicationDate:'2026-11-27',interviewDate:'2026-11-26'};
- applyEntryChanges(backward,{applicationDate:'',interviewDate:'2026-11-25'},'2026-11-28');assert.equal(backward.status,'Shortlisted');assert.equal(backward.interviewDate,'');
+ applyEntryChanges(backward,{applicationDate:'',interviewDate:'2026-11-25'},'2026-11-28');assert.equal(backward.status,'Shortlisted');assert.equal(interviewDetails(backward).interviewDate,'');
  console.log('PASS: editor application-date clearing restores Shortlisted atomically; Undo and history survive, legacy undated applications stay Applied.');
  const urgentState=await state();
  const flaggedResponse=await patch({id:original.id,revision:urgentState.revision,changes:{status:'Shortlisted',urgent:true}});assert.equal(flaggedResponse.status,200);const flaggedApplication=await flaggedResponse.json();

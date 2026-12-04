@@ -1,6 +1,6 @@
 // Browser presentation and DOM extraction; data rules stay in the shared module.
 import {entryFields, readOnlyFields, fieldLabel, fieldsFor, formValue, parseEntryValue} from './entry-editor.mjs';
-import {validStageDate} from './status-history.mjs';
+import {validStageDate,interviewRounds} from './status-history.mjs';
 
 const known=new Map(entryFields.map(field=>[field[0],field]));
 const hiddenFields=new Set(['otherIds','postingUrls','country','applicationCity','lastObservedAt','assessedAt','workModeAt','applicationDeadlineAt','availabilityAt','availability','statusHistory']);
@@ -23,6 +23,7 @@ function fieldControl(job,[key,label,type,,limit]){
 // Table columns are presentation names; map them to the same saved fields
 // used by the detail editor, rather than creating a second location value.
 export function renderRowControl(job,column){
+ if(column==='lastInterview'&&interviewRounds(job).length>1)return null;
  const key=({country:'countries',lastInterview:'interviewDate'})[column]??column;
  if(!['fit','company','group','title','countries','city','workMode','status','applicationDate','interviewDate','seniority','firstSeen','postedDate','assessmentBasis'].includes(key))return null;
  const definition=known.get(key),label=definition[1];
@@ -63,7 +64,7 @@ export function fitTextHeights(desired,minimum,budget){
 export function renderEntryForm(job,applicationMarkup,notesMarkup){
  const fields=fieldsFor(job),byKey=new Map(fields.map(field=>[field[0],field]));
  const control=key=>fieldControl(job,byKey.get(key));
- const applicationKeys=['status','applicationDate','interviewDate','offerDate','interviewOutcomeDate','applicationStatusText','notes'];
+ const applicationKeys=['status','applicationDate','interviewDate','interviews','offerDate','interviewOutcomeDate','applicationStatusText','notes'];
  const shown=new Set(['url','linkType','reasoning','gaps','assessmentBasis','seniority','firstSeen','postedDate','applicationDeadline',...applicationKeys]);
  // Preserve the existing three columns. Fields not normally displayed stay
  // under a disclosure instead of expanding the normal panel into a new layout.
@@ -74,14 +75,23 @@ export function renderEntryForm(job,applicationMarkup,notesMarkup){
 export function formSnapshot(form){
  return JSON.stringify([...form.querySelectorAll('input,select,textarea,[data-source-index]')].map(control=>control.hasAttribute('data-source-index')?control.dataset.sourceIndex:['checkbox','radio'].includes(control.type)?control.checked:control.value));
 }
+export function readInterviewRounds(section){
+ return [...section.querySelectorAll('[data-interview-date]')].map(field=>({date:field.value,notes:section.querySelector('[data-interview-notes="'+field.dataset.interviewDate+'"]')?.value??''}));
+}
 export function readEntryChanges(form,job){
  const changes={};
+ const roundFields=[...form.querySelectorAll('[data-interview-date]')];
  const controls=new Map([...form.querySelectorAll('[data-entry-field]')].map(control=>[control.dataset.entryField,control]));
  for(const [key,,type] of fieldsFor(job)){
+  if(key==='interviews'||key==='interviewDate'&&roundFields.length)continue;
   const control=controls.get(key);
   const raw=type==='boolean'?control.checked:control.value;
   if(type==='boolean'?raw===Boolean(job[key]):raw===String(formValue(job,key,type)))continue;
   changes[key]=parseEntryValue(key,type,raw);
+ }
+ const rounds=readInterviewRounds(form);
+ if(rounds.length&&JSON.stringify(rounds)!==JSON.stringify(interviewRounds(job).length?interviewRounds(job):[{date:'',notes:''}])){
+  changes.interviews=rounds;delete changes.interviewDate;
  }
  const sources=[...form.querySelectorAll('[data-source-index]')].map(row=>{
   const index=Number(row.dataset.sourceIndex),fallback={label:'Primary listing',url:job.url,file:''};

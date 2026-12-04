@@ -21,7 +21,7 @@ const context=vm.createContext({...editor,...formHelpers,...history,data:{jobs:[
  Option:function(text,value){this.text=text;this.value=value;},
  readEntryChanges:()=>({notes:'Corrected'}),saveJobEdit:async payload=>{saved=payload;},
  setPendingSave(){},refreshEditorButtons(){},render(){rendered++;},showMessage(){},
- hideRowDuplicateFields(){},syncRowFields(){},
+ hideRowDuplicateFields(){},syncRowFields(){},readInterviewRounds:()=>[],
  requestAnimationFrame:callback=>{queued.push(callback);return queued.length;},resizeAssessmentFields:()=>{resizes++;}
 });
 vm.runInContext(block('function updatePrimarySource(', 'function cancelEntry(')+block('async function saveEntry(', 'function hasUrgentFilter('),context);
@@ -112,6 +112,18 @@ autoDate.value='';autoSelect.value='Shortlisted';autoText.value='';
 autosaveContext.saveJobEdit=async()=>{throw Error('Simulated save failure');};
 await autosaveContext.saveStatus(autoSelect,{applicationDate:''});
 assert.equal(autoSelect.value,'Applied');assert.equal(autoDate.value,'2026-11-28');assert.equal(autoNotes.value,'Unsaved notes');assert.match(autoIndicator.textContent,/Simulated save failure/);
+// Removing a dated round must immediately refresh the visible Last interview cell.
+const datedRounds=[{date:'2026-12-01',notes:''},{date:'2026-12-08',notes:''}],lastInterviewCell={innerHTML:'2026-12-08'};
+autosaveContext.data.jobs=[{id:'round-removal',status:'Interview',interviews:datedRounds}];autosaveContext.open='round-removal';autoSelect.value='Interview';
+autosaveContext.readInterviewRounds=()=>datedRounds;
+autosaveContext.cell=(record,key)=>key==='lastInterview'?history.interviewDetails(record).interviewDate:'';
+autoRow.querySelector=selector=>selector==='td.lastInterview'?lastInterviewCell:null;
+autosaveContext.saveJobEdit=async payload=>{
+ const saved=structuredClone(autosaveContext.data.jobs[0]);history.updateStage(saved,payload,'2026-12-04');autosaveContext.data.jobs[0]=saved;return saved;
+};
+await autosaveContext.saveStatus(autoSelect,{interviews:datedRounds,removeInterview:1});
+assert.equal(lastInterviewCell.innerHTML,'2026-12-01');assert.equal(autoNotes.value,'Unsaved notes');
+console.log('PASS: last-round removal immediately refreshes the Last interview table cell without losing unsaved notes.');
 context.editingId=job.id;
 vm.runInContext(block('let assessmentResizeFrame=', 'function resizeAssessmentFields('),context);
 context.scheduleAssessmentResize();context.scheduleAssessmentResize();
@@ -126,6 +138,28 @@ for(const key of ['status','applicationDate','applicationStatusText','interviewD
  assert.equal(editing.split(`data-entry-field="${key}"`).length-1,1,key);
 }
 console.log('PASS: linkless saves, primary link classification, draft visibility, stage markup and coalesced textarea resizing.');
+
+// Derived Last interview must never prefill the empty next-round date.
+const roundsJob={status:'Interview',interviews:[{date:'2026-12-01',notes:'Technical round'},{date:'',notes:''}]};
+const controls=new Map(),interviewContainer={hidden:false,innerHTML:''};
+const control=selector=>{
+ if(selector==='[data-interview-row]')return interviewContainer;
+ if(!controls.has(selector))controls.set(selector,{value:'',hidden:false,closest(){return {hidden:false,querySelector:control};},setAttribute(){}});
+ return controls.get(selector);
+};
+const roundContext=vm.createContext({...history,...formHelpers,statuses:history.STATUS_VALUES,editingId:null});
+vm.runInContext(block('function stageFields(', 'function applicationText(')+block('function applicationText(', 'function milestoneDraft(')+block('function syncStageControls(', '// Reuse the menu'),roundContext);
+roundContext.syncStageControls({querySelector:control},roundsJob,history.interviewDetails(roundsJob));
+assert.equal(control('[data-milestone="interviewDate"]').value,'');
+assert(interviewContainer.innerHTML.includes('Interview 1 notes'));
+assert(interviewContainer.innerHTML.includes('data-next-interview'));
+assert(interviewContainer.innerHTML.includes('Interview 1 date'));
+assert(interviewContainer.innerHTML.includes('Interview 2 outcome'));
+assert.equal((interviewContainer.innerHTML.match(/data-remove-interview=/g)||[]).length,1);
+assert(!roundContext.interviewRows({status:'Interview',interviews:[{date:'',notes:''}]}).includes('data-remove-interview'));
+assert(interviewContainer.innerHTML.indexOf('>Rejected</button>')<interviewContainer.innerHTML.indexOf('>→ Interview 3</button>'));
+assert(!roundContext.interviewRows({...roundsJob,interviews:[{date:'',notes:'<script>unsafe</script>'},{date:'',notes:''}]}).includes('<script>'));
+console.log('PASS: empty next-round date stays blank, previous-round notes are escaped, and outcome buttons follow the latest round.');
 
 const deadlineContext=vm.createContext({...history,dateMonths:['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec']});
 vm.runInContext(block('function deadlineMarkup(', 'function detail('),deadlineContext);

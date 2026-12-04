@@ -319,4 +319,11 @@ await test('deleteRecords removes untouched duplicates, refuses records with use
   const d = await read(dir); assert.equal(d.jobs.length, live.jobs.length + 1); assert.ok(d.jobs.some(x => x.id === keep.id)); assert.ok((await readdir(path.join(dir, 'backups'))).length >= 1);
   const missing = await deleteRecords({root: dir, ids: ['nope']}); assert.equal(missing.exitCode, 2);
 });
+await test('interview rounds and notes survive refresh and prevent deletion of user-owned records',async dir=>{
+ const old=await seed(dir,{status:'New',notes:'',applicationDate:'',interviews:[{date:'',notes:'Retain interview context'}]});
+ const p=await batch(dir,[mk({url:old.url,company:old.company,title:old.title,city:old.city})]);
+ await imp(dir,p);
+ assert.deepEqual((await read(dir)).jobs.find(job=>job.id===old.id).interviews,old.interviews);
+ assert.equal((await deleteRecords({root:dir,ids:[old.id]})).exitCode,2);
+});
 console.log(results.join('\n')); console.log(`\n${results.filter(r => r.startsWith('ok')).length}/${results.length} passed`);

@@ -4,6 +4,14 @@
 
 --------------------
 
+## 2026-12-04 — Numbered interview rounds and inventory schema 2 (Codex, review fixes by Claude)[​](#d29p)[​](#25by)[​](#wvz3)
+
+- Ported JobTracker 0c08b4865c8121223e12fad731810a8e6f3ff335: up to eight interview rounds with date and private notes, → Interview N, last-round removal with Undo, staged full Edit. Saved inventory moves to schemaVersion 2 (`interviews` array replaces scalar `interviewDate`); settings and discovery batches stay version 1, so installed search prompts need no refresh. Exports exclude interview notes.
+- Upgrade from v0.1.0: the server reserves its port, then converts version 1 before serving requests; every writer shares the same validation, preservation check, staged readback, exact backup and migration audit in `store.mjs`. Frozen `inventory-v1.schema.json` (reader accepts v0.1.0's actual 200-character group limit). Downgrade needs the backup plus matching code.
+- Claude review fixes: self-check probes a current-version inventory, so it no longer leaves a migration report per run; startup conversion re-checks once if another writer changes the file between preview and apply. Codex verified both implementations and strengthened regressions for a concurrent user edit/backup, another writer completing the upgrade, retry exhaustion, unsupported replacement data and repeated self-check without migration audits. No additional runtime fix was needed. Restored the two original history IDs when combining their entries.
+- Full `npm test` passed during Claude review (65/65 importer, upgrade, interview-round, schema-review, check and portable suites). Codex subsequently reran upgrade, schema-review and portable checks (17 integration groups); all passed. Earlier Chrome at 1440/1000/760 px checked by Codex. Real Mac, Firefox and physical devices untested; v0.1.0 data that breaks its schema in an unknown way would block startup until fixed. No package rebuild or live data migration.
+
+
 ## 2026-12-04 — Compatibility rule for released installations[​](#7aev)
 
 - AGENTS.md now requires compatibility triage for every change, focused upgrade evidence for affected contracts, preservation of existing user files and safe migration/recovery. CLAUDE.md links to the same rule. GitHub lists only v0.1.0, source edf7603648f21735e0d068ae0efccacb3d53b00e; package metadata agrees, correcting the requested baseline label 1.0.1.

@@ -1,6 +1,6 @@
-import {renderEntryForm, renderRowControl, formSnapshot, readEntryChanges, sourceRow, fitTextHeights} from './entry-form.mjs';
+import {renderEntryForm, renderRowControl, formSnapshot, readEntryChanges, readInterviewRounds, sourceRow, fitTextHeights} from './entry-form.mjs';
 import {validateEntryChanges, inferredLinkType} from './entry-editor.mjs';
-import {STATUS_VALUES, INTERVIEW_OUTCOMES, MILESTONE_DATES, interviewDetails, effectiveStatus, interviewHistoryText, validStageDate, isRejectedAfterInterview, hasSentApplication, hasReceivedOffer, updateStage} from './status-history.mjs';
+import {STATUS_VALUES, MILESTONE_DATES, MAX_INTERVIEWS, canRemoveInterview, interviewRounds, interviewDetails, effectiveStatus, interviewHistoryText, validStageDate, isRejectedAfterInterview, hasSentApplication, hasReceivedOffer, updateStage} from './status-history.mjs';
 import {filterAndSort,choicesFor,columnValue,EMPTY,REJECTED_AFTER_INTERVIEW,APPLIED_TOTAL,INTERVIEW_TOTAL,OFFER_TOTAL} from './view-model.mjs';
 import {groupColour,ensureGroupColours} from './group-colours.mjs';
 import {COLUMN_WIDTHS,defaultColumnLayout,PRESET_DEFAULTS_VERSION,upgradePresetLayouts,minimumColumnWidth,MAX_COLUMN_WIDTH,clampColumnWidth,fitColumnWidths} from './column-layout.mjs';
@@ -103,33 +103,52 @@ function stageControls(job,editing=false){
   +dateInput('Application date','applicationDate',job.applicationDate||'',visible.application,editing)+'</div>'
   +'<label data-application-status'+hiddenUnless(visible.application)+'>Application status text <input type="text" class="edit-application-status"'+attribute('applicationStatusText')+' value="'+esc(applicationText(job))+'" placeholder="Optional status text for export"></label>'
   +'<div class="applied-shortcuts"'+hiddenUnless(effectiveStatus(job)==='Applied')+'><button type="button" data-next-status="Rejected">Rejected</button><button type="button" data-next-status="Interview">Interview</button></div>'
-  +'<div class="stage-row" data-interview-row'+hiddenUnless(visible.interview)+'>'
-  +milestoneInput('Interview date','interviewDate',saved.interviewDate,true,editing)
-  +'<div class="interview-outcomes" role="group" aria-label="Interview outcome"><span>Interview outcome</span><div>'+INTERVIEW_OUTCOMES.map(outcome=>'<button type="button" data-next-status="'+outcome+'" aria-pressed="'+(effectiveStatus(job)===outcome)+'">'+(outcome==='Offer'?'<span class="offer-dollar" aria-hidden="true">$</span>':'')+outcome+'</button>').join('')+'</div></div></div>'
+  +'<div data-interview-row'+hiddenUnless(visible.interview)+'>'+interviewRows(job,editing)+'</div>'
   +milestoneInput('Offer date','offerDate',saved.offerDate,visible.offerDate,editing)
   +milestoneInput(effectiveStatus(job)==='Withdrawn'?'Withdrawal date':'Rejection date','interviewOutcomeDate',saved.interviewOutcomeDate,visible.interviewOutcomeDate,editing);
 }
-function dateInput(label,key,value,visible=true,editing=false){
+function interviewRows(job,editing=false){
+ const rounds=interviewRounds(job),rows=rounds.length?rounds:[{date:'',notes:''}];
+ return rows.map((round,index)=>{
+  const latest=index===rows.length-1;
+  const date=dateInput('Interview '+(index+1)+' date',latest?'interviewDate':'round-'+index,round.date,true,editing&&latest,index);
+  const notes='<label class="interview-notes">Interview '+(index+1)+' notes<textarea data-interview-notes="'+index+'" maxlength="5000" placeholder="Notes from this interview…">'+esc(round.notes)+'</textarea></label>';
+  const remove=latest&&index>0?'<button type="button" class="remove-interview" data-remove-interview="'+index+'" aria-label="Remove interview '+(index+1)+'" title="Remove interview '+(index+1)+'"><span aria-hidden="true">×</span></button>':'';
+  const buttons='<div class="interview-outcomes" role="group" aria-label="Interview '+(index+1)+' outcome"><span>Interview '+(index+1)+' outcome</span><div>'+['Rejected','Next interview','Offer','Withdrawn'].map(outcome=>'<button type="button" '+(outcome==='Next interview'?'data-next-interview title="Add interview '+(index+2)+'" aria-label="Add interview '+(index+2)+'"':'data-next-status="'+outcome+'"')+' aria-pressed="'+(effectiveStatus(job)===outcome)+'"'+(outcome==='Next interview'&&(rows.length>=MAX_INTERVIEWS||effectiveStatus(job)!=='Interview')?' disabled':'')+'>'+(outcome==='Offer'?'<span class="offer-dollar" aria-hidden="true">$</span>':'')+(outcome==='Next interview'?'→ Interview '+(index+2):outcome)+'</button>').join('')+remove+'</div></div>';
+  return '<div class="stage-row interview-round">'+date+(latest?buttons:notes)+'</div>'+(latest&&round.notes?notes:'');
+ }).join('');
+}
+function dateInput(label,key,value,visible=true,editing=false,roundIndex){
  const application=key==='applicationDate',id='step-'+key;
- return '<div class="date-field"'+(application?' data-application-date':'')+hiddenUnless(visible)+'><label for="'+id+'">'+label+'</label><span class="date-control"><input id="'+id+'" type="date" '+(application?'class="edit-application-date"':'data-milestone="'+key+'"')+(editing?' data-entry-field="'+key+'"':'')+' value="'+esc(value)+'"><button type="button" class="clear-date" aria-label="Clear '+label.toLowerCase()+'" title="Clear '+label.toLowerCase()+'"'+(value?'':' disabled')+'><span aria-hidden="true">×</span></button></span></div>';
+ const roundAttribute=roundIndex===undefined?'':' data-interview-date="'+roundIndex+'"';
+ const fieldAttribute=application?'class="edit-application-date"':roundIndex===undefined||key==='interviewDate'?'data-milestone="'+key+'"':'';
+ return '<div class="date-field"'+(application?' data-application-date':'')+hiddenUnless(visible)+'><label for="'+id+'">'+label+'</label><span class="date-control"><input id="'+id+'" type="date" '+fieldAttribute+roundAttribute+(editing?' data-entry-field="'+key+'"':'')+' value="'+esc(value)+'"><button type="button" class="clear-date" aria-label="Clear '+label.toLowerCase()+'" title="Clear '+label.toLowerCase()+'"'+(value?'':' disabled')+'><span aria-hidden="true">×</span></button></span></div>';
 }
 function milestoneInput(label,key,value,visible=true,editing=false){return dateInput(label,key,value,visible,editing);}
 function milestoneDraft(section,job,{includeHidden=false}={}){
  const saved=interviewDetails(job);
- return Object.fromEntries([...section.querySelectorAll('[data-milestone]')]
+ const draft=Object.fromEntries([...section.querySelectorAll('[data-milestone]')]
   .filter(field=>(includeHidden||!field.closest('[hidden]'))&&field.value!==saved[field.dataset.milestone])
   .map(field=>[field.dataset.milestone,field.value]));
+ const rounds=readInterviewRounds(section);
+ if(rounds.length)delete draft.interviewDate;
+ if(rounds.length&&(includeHidden||!section.querySelector('[data-interview-row]').hidden)&&JSON.stringify(rounds)!==JSON.stringify(saved.interviews.length?saved.interviews:[{date:'',notes:''}])){
+  draft.interviews=rounds;
+ }
+ return draft;
 }
 function syncStageControls(section,job,draft){
  const saved=interviewDetails(job),visible=stageFields(job,saved);
  section.querySelector('.edit-status').value=effectiveStatus(job);
  section.querySelector('.apply-status').hidden=!canApply(job);
  section.querySelector('.applied-shortcuts').hidden=effectiveStatus(job)!=='Applied';
- for(const button of section.querySelectorAll('.interview-outcomes button'))button.setAttribute('aria-pressed',String(button.dataset.nextStatus===effectiveStatus(job)));
  section.querySelector('[data-interview-row]').hidden=!visible.interview;
+ const rounds=draft.interviews??interviewRounds(job),container=section.querySelector('[data-interview-row]');
+ // Rebuild only the interview rows, preserving unrelated notes and manual text.
+ container.innerHTML=interviewRows({...job,interviews:rounds},Boolean(editingId));
  for(const key of MILESTONE_DATES){
   const field=section.querySelector('[data-milestone="'+key+'"]');
-  field.value=draft[key]??saved[key];
+  field.value=key==='interviewDate'?(rounds.at(-1)?.date??''):draft[key]??saved[key];
   if(key==='interviewOutcomeDate'){
    const label=effectiveStatus(job)==='Withdrawn'?'Withdrawal date':'Rejection date',container=field.closest('.date-field');
    container.querySelector('label').textContent=label;
@@ -157,6 +176,7 @@ function stageEntryStatus(select){
  const date=section.querySelector('.edit-application-date');
  if(select.value==='Applied'&&!date.value&&!date.validity.badInput)date.value=(effectiveStatus(job)==='Applied'?job.applicationDate:'')||localToday();
  const draft=Object.fromEntries([...section.querySelectorAll('[data-milestone]')].map(field=>[field.dataset.milestone,field.value]));
+ const rounds=readInterviewRounds(section);if(rounds.length){draft.interviews=rounds;delete draft.interviewDate;}
  syncStageControls(section,{...job,...draft,applicationDate:date.value,status:select.value,interviewOutcome:undefined},draft);
  hideRowDuplicateFields();
  syncRowFields();
@@ -172,6 +192,32 @@ function stageApplicationDateClear(input){
  section.querySelector('.edit-application-status').value=interviewHistoryText(draft);
  if(editingId){hideRowDuplicateFields();syncRowFields();}
  return true;
+}
+function stageFirstInterviewClear(input){
+ if(input.dataset.interviewDate!=='0'||input.value!==''||input.validity.badInput)return false;
+ const section=input.closest('section'),select=section.querySelector('.edit-status');
+ const job=data.jobs.find(item=>item.id===(editingId??open));
+ const draft={...job};
+ updateStage(draft,{status:select.value,interviews:readInterviewRounds(section)},localToday());
+ if(effectiveStatus(draft)===select.value)return false;
+ select.value=draft.status;
+ if(editingId){syncRowFields();refreshEditorButtons();}
+ return true;
+}
+async function removeInterviewRound(button){
+ const section=button.closest('section'),rounds=readInterviewRounds(section),index=Number(button.dataset.removeInterview);
+ if(pendingSave||!canRemoveInterview(rounds,index))return;
+ const select=section.querySelector('.edit-status');
+ if(editingId){
+  const job=data.jobs.find(item=>item.id===editingId),draft={...job};
+  updateStage(draft,{status:select.value,interviews:rounds,removeInterview:index},localToday());
+  syncStageControls(section,draft,interviewDetails(draft));
+  section.querySelector('.edit-application-status').value=interviewHistoryText(draft);
+  syncRowFields();refreshEditorButtons();
+ }else await saveStatus(select,{interviews:rounds,removeInterview:index});
+}
+function dateClearDisabled(input){
+ return pendingSave||(!input.value&&!input.validity.badInput);
 }
 // Additional fields need not repeat editable row columns. The main panel,
 // including all Application steps controls, retains its existing controls.
@@ -217,12 +263,12 @@ function refreshEditorButtons(){
  if(form){
   document.querySelector('.entry-save').disabled=pendingSave||!dirty();
   document.querySelector('.entry-cancel').disabled=pendingSave;
-  for(const button of form.querySelectorAll('.clear-date')){const input=button.previousElementSibling;button.disabled=pendingSave||(!input.value&&!input.validity.badInput);}
+  for(const button of form.querySelectorAll('.clear-date'))button.disabled=dateClearDisabled(button.previousElementSibling);
   return;
  }
  const section=document.querySelector('.detail .save')?.closest('section');if(!section)return;
  const disabled=pendingSave||!dirty();section.querySelector('.save').disabled=disabled;section.querySelector('.cancel').disabled=disabled;
- for(const button of section.querySelectorAll('.clear-date')){const input=button.previousElementSibling;button.disabled=pendingSave||(!input.value&&!input.validity.badInput);}
+ for(const button of section.querySelectorAll('.clear-date'))button.disabled=dateClearDisabled(button.previousElementSibling);
 }
 function updatePrimarySource(selected){
  const form=document.querySelector('.entry-form');if(!form)return;
@@ -659,10 +705,22 @@ $('body').onclick=async e=>{
   input.focus({preventScroll:true});
   return;
  }
- const apply=e.target.closest('.apply-status,[data-next-status]');
+ const removeInterview=e.target.closest('[data-remove-interview]');
+ if(removeInterview){await removeInterviewRound(removeInterview);return;}
+ const apply=e.target.closest('.apply-status,[data-next-status],[data-next-interview]');
  if(apply){
   if(apply.disabled||pendingSave)return;
   const select=apply.closest('section').querySelector('.edit-status');
+  if(apply.hasAttribute('data-next-interview')){
+   if(editingId){
+    const section=apply.closest('section'),job=data.jobs.find(item=>item.id===editingId),draft={...job,status:select.value,...milestoneDraft(section,job)};
+    updateStage(draft,{status:'Interview',interviews:readInterviewRounds(section),nextInterview:true},localToday());
+    syncStageControls(section,draft,interviewDetails(draft));
+    section.querySelector('.edit-application-status').value=interviewHistoryText(draft);
+    refreshEditorButtons();
+   }else await saveStatus(select,{nextInterview:true});
+   return;
+  }
   select.value=apply.dataset.nextStatus||'Applied';
   if(editingId)stageEntryStatus(select);else await saveStatus(select);
   return;
@@ -672,10 +730,10 @@ $('body').onclick=async e=>{
  if(row&&editingId===row.dataset.id&&e.target.closest('.entry-row-field'))return;
  if(row){if(!canChangeView())return;open=open===row.dataset.id?null:row.dataset.id;render();return;}
  const save=e.target.closest('.save');if(!save||save.disabled||pendingSave)return;
- const section=save.closest('section'),message=section.querySelector('.save-state'),status=section.querySelector('select').value,notes=section.querySelector('textarea').value,applicationDate=section.querySelector('.edit-application-date').value,applicationStatusText=section.querySelector('.edit-application-status').value;
+ const section=save.closest('section'),message=section.querySelector('.save-state'),status=section.querySelector('select').value,notes=section.querySelector('.edit-notes').value,applicationDate=section.querySelector('.edit-application-date').value,applicationStatusText=section.querySelector('.edit-application-status').value;
  const job=data.jobs.find(item=>item.id===save.dataset.id);
  const milestones=milestoneDraft(section,job);
- const datesChanged=applicationDate!==(job.applicationDate||'')||Object.keys(milestones).length>0;
+ const datesChanged=applicationDate!==(job.applicationDate||'')||interviewHistoryText({...job,...milestones})!==interviewHistoryText(job);
  const generatedText=interviewHistoryText({...job,applicationDate,...milestones});
  const manualText=(applicationStatusText!==applicationText(job)||datesChanged)&&(!datesChanged||applicationStatusText!==generatedText);
  const applicationFields=stageFields(job).application?{applicationDate,...(manualText?{applicationStatusText}:{})}:{};
@@ -813,16 +871,19 @@ document.querySelector('.table-wrap').addEventListener('scroll',closeFilter);
 $('body').addEventListener('submit',event=>{if(event.target.matches('.entry-form')){event.preventDefault();saveEntry();}});
 // Save only the stage (and an automatic first application date). Keep the
 // editor in place so unsaved notes/date/text and edits made while saving survive.
-async function saveStatus(select,{applicationDate}={}){
+async function saveStatus(select,{applicationDate,nextInterview=false,interviews,removeInterview}={}){
  const job=data.jobs.find(job=>job.id===open);if(!job)return;
  const previous=effectiveStatus(job);
  if(pendingSave){select.value=previous;return;}
- if(select.value===previous)return;
+ if(select.value===previous&&!nextInterview&&removeInterview===undefined)return;
  const status=select.value;
  const section=select.closest('section'),date=section.querySelector('.edit-application-date'),text=section.querySelector('.edit-application-status'),indicator=section.querySelector('.save-state');
  const dateBefore=date.value,oldText=applicationText(job);
  const autoDate=applicationDate??(status==='Applied'?localToday():undefined);
  const payload={id:job.id,status,statusDate:localToday(),...(autoDate!==undefined?{applicationDate:autoDate}:{})};
+ if(nextInterview){payload.nextInterview=true;payload.interviews=readInterviewRounds(section);}
+ if(interviews)payload.interviews=interviews;
+ if(removeInterview!==undefined)payload.removeInterview=removeInterview;
  // Keep native editor calendars stable by leaving date inputs enabled.
  const controls=[...section.querySelectorAll('button,select'),...document.querySelectorAll('.sidebar button,.toolbar input:not([type=date]),.toolbar button,.toolbar select,#head button,#settings-open')];
  const focused=document.activeElement;
@@ -830,12 +891,19 @@ async function saveStatus(select,{applicationDate}={}){
  setPendingSave(true);disabled.forEach(({control})=>control.disabled=true);indicator.textContent='Saving status…';clearMessage();
  try{
   const saved=await saveJobEdit(payload);
-  syncStageControls(section,saved,milestoneDraft(section,job,{includeHidden:true}));
+  const remaining=milestoneDraft(section,job,{includeHidden:true});
+  if(nextInterview){
+   // Preserve edits made during the request, then append only the saved new round.
+   remaining.interviews=[...readInterviewRounds(section),...saved.interviews.slice(payload.interviews.length)];
+   delete remaining.interviewDate;
+  }
+  if(removeInterview!==undefined){remaining.interviews=readInterviewRounds(section).slice(0,removeInterview);delete remaining.interviewDate;}
+  syncStageControls(section,saved,remaining);
   if(text.value===oldText)text.value=applicationText(saved);
   if(autoDate&&date.value===dateBefore&&dateBefore===(job.applicationDate||''))date.value=saved.applicationDate||autoDate;
   const row=section.closest('tr').previousElementSibling,detailRow=section.closest('tr');
   for(const element of [row,detailRow]){element.classList.remove(...stageClasses.values());element.classList.toggle('urgent',Boolean(saved.urgent));element.classList.toggle('rejected-after-interview',isRejectedAfterInterview(saved));const stage=rowStage(effectiveStatus(saved));if(stage)element.classList.add(stage);}
-  for(const key of ['status','star','applicationDate']){const cellElement=row.querySelector('td.'+key);if(cellElement)cellElement.innerHTML=cell(saved,key);}
+  for(const key of ['status','star','applicationDate','lastInterview']){const cellElement=row.querySelector('td.'+key);if(cellElement)cellElement.innerHTML=cell(saved,key);}
   refreshOverview();
   // Keep the open editor visible even if its new stage is outside the current
   // filter. Filters apply again on collapse/navigation, after drafts are handled.
@@ -853,6 +921,10 @@ async function saveStatus(select,{applicationDate}={}){
  finally{setPendingSave(false);disabled.forEach(({control,wasDisabled})=>control.disabled=wasDisabled);refreshEditorButtons();if(focused===select&&document.activeElement===document.body)select.focus();}
 }
 $('body').addEventListener('change',event=>{
+ if(event.target.matches('[data-interview-date]')&&stageFirstInterviewClear(event.target)){
+  if(!editingId){const section=event.target.closest('section');saveStatus(section.querySelector('.edit-status'),{interviews:readInterviewRounds(section)});}
+  return;
+ }
  if(event.target.matches('.edit-application-date')&&stageApplicationDateClear(event.target)){
   if(editingId)refreshEditorButtons();
   else saveStatus(event.target.closest('section').querySelector('.edit-status'),{applicationDate:''});

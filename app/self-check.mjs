@@ -10,6 +10,7 @@ import {readState,assertValidData,commit} from './store.mjs';
 import {exportApplications} from './export-applications.mjs';
 import {employerWorkbook} from './employer-workbook.mjs';
 import {inspectBatch} from './import-discoveries.mjs';
+import {INVENTORY_SCHEMA_VERSION} from './inventory-format.mjs';
 
 export async function selfCheck({root=dataRoot,settings,requireConfigured=false,employers=fileURLToPath(new URL('../profile/companies.xlsx',import.meta.url))}={}){
  const results=[];let probe;
@@ -22,7 +23,7 @@ export async function selfCheck({root=dataRoot,settings,requireConfigured=false,
  await check('Storage and backup',async()=>{
   // One fixed folder, overwritten by every check and never deleted: folders without delete permission must pass (2026-11-30 rehearsal).
   probe=path.join(root,'reports','self-check');await fs.mkdir(probe).catch(e=>{if(e.code!=='EEXIST')throw e;});
-  await fs.writeFile(path.join(probe,'jobs.json'),JSON.stringify({schemaVersion:1,jobs:[]}));
+  await fs.writeFile(path.join(probe,'jobs.json'),JSON.stringify({schemaVersion:INVENTORY_SCHEMA_VERSION,jobs:[]}));
   const saved=await commit(probe,d=>{d.checked=true;return {};},{lock:{noDelete:true}});
   if(!saved.backup||(await readState(probe)).data.checked!==true)throw Error('Test save or backup failed.');
  });

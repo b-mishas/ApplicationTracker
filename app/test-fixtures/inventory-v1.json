@@ -1,0 +1,166 @@
+{
+  "schemaVersion": 1,
+  "jobs": [
+    {
+      "id": "fixture-0",
+      "company": "Fixture Company 0",
+      "title": "Fixture Role 0",
+      "fit": 3,
+      "group": "Engineering",
+      "countries": [
+        "DE"
+      ],
+      "country": "DE",
+      "city": "Berlin",
+      "locationRaw": "Berlin, Germany",
+      "workMode": "Hybrid",
+      "workModeRaw": "Hybrid in Berlin",
+      "seniority": "",
+      "postedDate": "",
+      "firstSeen": "2026-11-02",
+      "assessmentBasis": "Posting reviewed",
+      "availability": "Unverified",
+      "url": "https://fixture.example/jobs/0",
+      "linkType": "posting",
+      "reasoning": "",
+      "gaps": "",
+      "status": "Interview",
+      "notes": "General note",
+      "sources": [
+        {
+          "label": "Fixture",
+          "url": "https://fixture.example/jobs/0",
+          "file": "fixture.json"
+        }
+      ],
+      "interviewDate": "2026-11-15",
+      "applicationDate": "2026-11-10",
+      "applicationStatusText": "Manual wording",
+      "customMetadata": {
+        "keep": true
+      }
+    },
+    {
+      "id": "fixture-1",
+      "company": "Fixture Company 1",
+      "title": "Fixture Role 1",
+      "fit": 3,
+      "group": "Engineering",
+      "countries": [
+        "DE"
+      ],
+      "country": "DE",
+      "city": "Berlin",
+      "locationRaw": "Berlin, Germany",
+      "workMode": "Hybrid",
+      "workModeRaw": "Hybrid in Berlin",
+      "seniority": "",
+      "postedDate": "",
+      "firstSeen": "2026-11-02",
+      "assessmentBasis": "Posting reviewed",
+      "availability": "Unverified",
+      "url": "https://fixture.example/jobs/1",
+      "linkType": "posting",
+      "reasoning": "",
+      "gaps": "",
+      "status": "Rejected",
+      "notes": "",
+      "sources": [
+        {
+          "label": "Fixture",
+          "url": "https://fixture.example/jobs/1",
+          "file": "fixture.json"
+        }
+      ],
+      "interviewDate": "",
+      "statusHistory": [
+        {
+          "id": "legacy",
+          "status": "Interview",
+          "date": "2026-11-01"
+        }
+      ]
+    },
+    {
+      "id": "fixture-2",
+      "company": "Fixture Company 2",
+      "title": "Fixture Role 2",
+      "fit": 3,
+      "group": "Engineering",
+      "countries": [
+        "DE"
+      ],
+      "country": "DE",
+      "city": "Berlin",
+      "locationRaw": "Berlin, Germany",
+      "workMode": "Hybrid",
+      "workModeRaw": "Hybrid in Berlin",
+      "seniority": "",
+      "postedDate": "",
+      "firstSeen": "2026-11-02",
+      "assessmentBasis": "Posting reviewed",
+      "availability": "Unverified",
+      "url": "https://fixture.example/jobs/2",
+      "linkType": "posting",
+      "reasoning": "",
+      "gaps": "",
+      "status": "Offer",
+      "notes": "",
+      "sources": [
+        {
+          "label": "Fixture",
+          "url": "https://fixture.example/jobs/2",
+          "file": "fixture.json"
+        }
+      ],
+      "statusHistory": [
+        {
+          "id": "legacy-interview",
+          "status": "Interview",
+          "date": "2026-11-05"
+        }
+      ],
+      "offerDate": "2026-11-20",
+      "applicationDate": "2026-11-02"
+    },
+    {
+      "id": "fixture-3",
+      "company": "Fixture Company 3",
+      "title": "Fixture Role 3",
+      "fit": 3,
+      "group": "Engineering",
+      "countries": [
+        "DE"
+      ],
+      "country": "DE",
+      "city": "Berlin",
+      "locationRaw": "Berlin, Germany",
+      "workMode": "Hybrid",
+      "workModeRaw": "Hybrid in Berlin",
+      "seniority": "",
+      "postedDate": "",
+      "firstSeen": "2026-11-02",
+      "assessmentBasis": "Posting reviewed",
+      "availability": "Unverified",
+      "url": "https://fixture.example/jobs/3",
+      "linkType": "posting",
+      "reasoning": "",
+      "gaps": "",
+      "status": "New",
+      "notes": "",
+      "sources": [
+        {
+          "label": "Fixture",
+          "url": "https://fixture.example/jobs/3",
+          "file": "fixture.json"
+        }
+      ]
+    }
+  ],
+  "groupColours": {
+    "Engineering": "#d5e5e0"
+  },
+  "customRoot": {
+    "keep": "metadata"
+  }
+}

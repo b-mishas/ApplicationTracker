@@ -1,3 +1,4 @@
+import {interviewDetails} from './status-history.mjs';
 // Exercise saving against a temporary copy, leaving the real job list untouched.
 import {mkdtemp,copyFile,readFile,readdir,rm,writeFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
@@ -69,7 +70,7 @@ try{
  assert.equal((await patch(payload)).status,200);
  const saved=JSON.parse(await readFile(path.join(dir,'jobs.json'),'utf8'));
  assert.equal(saved.jobs[0].notes,payload.notes);assert.equal(saved.jobs[0].status,'Shortlisted');
- assert.equal((await readdir(path.join(dir,'backups'))).length,1);
+ assert.equal((await readdir(path.join(dir,'backups'))).length,2,'First-launch migration plus the edit each retain a backup');
  assert.equal((await patch(payload)).status,409);
  const fresh=await(await fetch(base+'/api/jobs')).json();
  assert.equal((await patch({id:job.id,revision:fresh.revision,status:'Reviewing'})).status,400);
@@ -107,12 +108,12 @@ try{
  const {default:ExcelJS}=await import('exceljs');const workbook=new ExcelJS.Workbook();
  const excel=await fetch(base+'/api/export/applications.xlsx');assert.equal(excel.status,200);await workbook.xlsx.load(Buffer.from(await excel.arrayBuffer()));
  assert.equal(workbook.worksheets[0].getCell('E2').value,'Interview 05.11.2026 -> Rejected 12.11.2026');
- const offer=await update({status:'Offer',offerDate:'2026-11-13'});assert.equal(offer.job.status,'Offer');assert.equal(offer.job.interviewOutcome,undefined);assert.equal(offer.job.offerDate,'2026-11-13');assert.equal(offer.job.interviewDate,'2026-11-05');
+ const offer=await update({status:'Offer',offerDate:'2026-11-13'});assert.equal(offer.job.status,'Offer');assert.equal(offer.job.interviewOutcome,undefined);assert.equal(offer.job.offerDate,'2026-11-13');assert.equal(interviewDetails(offer.job).interviewDate,'2026-11-05');
  assert.equal((await patch({id:job.id,revision:offer.revision,status:'Offer',offerDate:'2026-02-30'})).status,400);
  const withdrawn=await update({status:'Withdrawn',statusDate:'2026-11-14'});
  assert.equal(withdrawn.job.status,'Withdrawn');assert.equal(withdrawn.job.interviewOutcomeDate,'2026-11-14');assert.equal(withdrawn.job.offerDate,'2026-11-13');
  const pending=await update({status:'Interview'});
- assert.equal(pending.job.status,'Interview');assert.equal(pending.job.interviewOutcome,undefined);assert.equal(pending.job.interviewDate,'2026-11-05');
+ assert.equal(pending.job.status,'Interview');assert.equal(pending.job.interviewOutcome,undefined);assert.equal(interviewDetails(pending.job).interviewDate,'2026-11-05');
  const undo=({job,revision,undoToken})=>patch({id:job.id,revision,quickAction:'undo',undoToken});
  const withoutTimestamp=({updatedAt,...fields})=>fields;
  assert.equal((await undo(withdrawn)).status,409);
@@ -176,22 +177,21 @@ try{
  const restoreText=await undo(newStage);assert.equal(restoreText.status,200);assert.equal((await restoreText.json()).job.applicationStatusText,beforeStage.job.applicationStatusText);
  console.log('PASS: exact manual/empty status text in storage and export, notes leave it intact, dates/status regenerate only without an explicit override, Undo restores manual text.');
  // Correcting stages/dates must change saved statistics and survive reload/Undo.
- const {interviewDetails,hasReceivedOffer}=await import('./status-history.mjs');
+ const {hasReceivedOffer}=await import('./status-history.mjs');
  const offered=await update({status:'Offer',offerDate:'2026-11-17'});
  const rolledBack=await update({status:'Applied'});
- assert.equal(rolledBack.job.interviewDate,'');assert.equal(rolledBack.job.offerDate,'');
+ assert.equal(interviewDetails(rolledBack.job).interviewDate,'');assert.equal(rolledBack.job.offerDate,'');
  assert.equal(interviewDetails(rolledBack.job).hasInterview,false);assert.equal(hasReceivedOffer(rolledBack.job),false);
  const restoredMilestones=await undo(rolledBack);assert.equal(restoredMilestones.status,200);
  assert.deepEqual(withoutTimestamp((await restoredMilestones.json()).job),withoutTimestamp(offered.job));
  await update({status:'Interview',interviewDate:'2026-11-17'});
  const cleared=await update({status:'Interview',interviewDate:''});
- assert.equal(interviewDetails(cleared.job).hasInterview,true);
- const noteAfterClear=await update({status:'Interview',notes:'Keep cleared milestone empty'});
- assert.equal(noteAfterClear.job.interviewDate,'');
+ assert.equal(cleared.job.status,'Shortlisted');assert.equal(interviewDetails(cleared.job).hasInterview,false);
+ const noteAfterClear=await update({status:'Shortlisted',notes:'Keep cleared milestone empty'});
+ assert.equal(interviewDetails(noteAfterClear.job).interviewDate,'');
  const loadedAfterClear=(await(await fetch(base+'/api/jobs')).json()).data.jobs.find(item=>item.id===job.id);
- assert.equal(interviewDetails(loadedAfterClear).hasInterview,true);
- // The primary stage stays visible, but no dated interview sequence is generated.
- assert.equal(planApplications([],[loadedAfterClear]).rows[0].values[4],'Interview');
+ assert.equal(interviewDetails(loadedAfterClear).hasInterview,false);
+ assert.equal(planApplications([],[loadedAfterClear]).rows[0].values[4],'Shortlisted');
  console.log('PASS: milestone rollback, date clearing, notes/reload, generated export wording and Undo preserve date-OR-status membership.');
  const appliedToClear=await update({status:'Applied',applicationDate:'2026-11-20',applicationStatusText:'Pending application',notes:'Retain this note'});
  const clearedApplication=await update({status:'Applied',applicationDate:''});

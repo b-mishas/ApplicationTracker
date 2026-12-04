@@ -6,6 +6,7 @@ import {spawnSync} from 'node:child_process';
 import crypto from 'node:crypto';
 import JSZip from 'jszip';
 import {auditRelease} from './audit-release.mjs';
+import {INVENTORY_SCHEMA_VERSION} from '../app/inventory-format.mjs';
 const root=fileURLToPath(new URL('../',import.meta.url));
 const packageInfo=JSON.parse(await fs.readFile(path.join(root,'package.json'),'utf8'));
 const git=(...args)=>{const r=spawnSync('git',args,{cwd:root,encoding:'utf8',windowsHide:true});if(r.status!==0)throw Error('Build from a Git checkout; git '+args.join(' ')+' failed: '+(r.stderr||r.error));return r.stdout.trim();};
@@ -84,7 +85,7 @@ async function loadRuntime(item){
  console.log('Verified '+item.file);
  return {runtime,name,executable,license};
 }
-for(const name of ['setup-state.mjs','setup-progress.mjs','setup-reset.mjs','SETUP_WORKFLOW.md','capture-check.mjs','ledger.mjs','finish-run.mjs','read-posting.mjs','record-dropped.mjs','diagnostics.mjs','app.js','batch.schema.json','column-layout.mjs','config.mjs','countries.json','employer-workbook.mjs','entry-editor.mjs','entry-form.mjs','export-applications.mjs','group-colours.mjs','import-discoveries.mjs','index.html','inventory.schema.json','initialize.mjs','jsonschema.mjs','migrate-posted-dates.mjs','launch.mjs','port-settings.mjs','print-applications.mjs','README.md','SEARCH_WORKFLOW.md','self-check.mjs','settings-cli.mjs','server.mjs','settings.mjs','status-history.mjs','startup.mjs','store.mjs','style.css','view-model.mjs'])add('app/'+name,await fs.readFile(path.join(root,'app',name)));
+for(const name of ['setup-state.mjs','setup-progress.mjs','setup-reset.mjs','SETUP_WORKFLOW.md','capture-check.mjs','ledger.mjs','finish-run.mjs','read-posting.mjs','record-dropped.mjs','diagnostics.mjs','app.js','batch.schema.json','column-layout.mjs','config.mjs','countries.json','employer-workbook.mjs','entry-editor.mjs','entry-form.mjs','export-applications.mjs','group-colours.mjs','import-discoveries.mjs','index.html','inventory.schema.json','inventory-v1.schema.json','initialize.mjs','jsonschema.mjs','migrate-posted-dates.mjs','migrate-interviews.mjs','inventory-format.mjs','launch.mjs','port-settings.mjs','print-applications.mjs','README.md','SEARCH_WORKFLOW.md','self-check.mjs','settings-cli.mjs','server.mjs','settings.mjs','status-history.mjs','startup.mjs','store.mjs','style.css','view-model.mjs'])add('app/'+name,await fs.readFile(path.join(root,'app',name)));
 // Files the user never opens live in app/, so the package root shows only START_HERE, the starters and the user's folders.
 await tree(path.join(root,'node_modules'),'app/node_modules');
 for(const name of ['agent','guides','profile'])await tree(path.join(root,'templates',name),name);
@@ -92,7 +93,7 @@ add('START_HERE.html',await fs.readFile(path.join(root,'START_HERE.html')));
 for(const name of ['THIRD_PARTY_NOTICES.md','package.json','package-lock.json'])add('app/'+name,await fs.readFile(path.join(root,name)));
 add('app/BUILD_INFO.json',JSON.stringify(buildInfo,null,2)+'\n');
 add('settings/tracker.json',JSON.stringify({schemaVersion:1,exportLanguage:'en'},null,2)+'\n');
-add('data/jobs.json',JSON.stringify({schemaVersion:1,jobs:[]},null,2)+'\n');
+add('data/jobs.json',JSON.stringify({schemaVersion:INVENTORY_SCHEMA_VERSION,jobs:[]},null,2)+'\n');
 const denyTerms=process.env.JOBTRACKER_RELEASE_DENY_TERMS_FILE?JSON.parse(await fs.readFile(process.env.JOBTRACKER_RELEASE_DENY_TERMS_FILE,'utf8')):[];
 const dist=path.join(root,'dist');await fs.mkdir(dist,{recursive:true});
 await fs.rm(path.join(dist,'Application-tracker.zip'),{force:true});

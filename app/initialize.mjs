@@ -1,3 +1,4 @@
+import {INVENTORY_SCHEMA_VERSION} from './inventory-format.mjs';
 import {mkdir,writeFile} from 'node:fs/promises';
 import path from 'node:path';
 import {dataRoot} from './config.mjs';
@@ -9,7 +10,7 @@ for (const folder of ['', 'incoming', 'incoming/imported', 'reports', 'backups',
 }
 // Exclusive creation protects an existing inventory, even on repeated setup.
 try {
-  await writeFile(path.join(dataRoot,'jobs.json'), JSON.stringify({schemaVersion:1,jobs:[]},null,2)+'\n', {flag:'wx'});
+  await writeFile(path.join(dataRoot,'jobs.json'), JSON.stringify({schemaVersion:INVENTORY_SCHEMA_VERSION,jobs:[]},null,2)+'\n', {flag:'wx'});
   console.log('Created empty inventory.');
 } catch(error) {
   if(error.code!=='EEXIST')throw error;

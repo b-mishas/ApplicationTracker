@@ -1,3 +1,4 @@
+import {ensureCurrentInventory} from './migrate-interviews.mjs';
 import {applyEntryChanges} from './entry-editor.mjs';
 // A dependency-free local server. Only listens on this computer.
 import http from 'node:http';
@@ -14,7 +15,7 @@ import {readSettings,settingsFile,saveSettings,ready,countryCodes,isCountryCode}
 import crypto from 'node:crypto';
 import {isDeepStrictEqual} from 'node:util';
 import {calendarDate} from './settings.mjs';
-import {updateStage,validStageDate,validateMilestones,effectiveStatus,interviewDetails,StatusHistoryError} from './status-history.mjs';
+import {updateStage,validStageDate,validateMilestones,effectiveStatus,milestoneSignature,StatusHistoryError} from './status-history.mjs';
 const root=path.dirname(fileURLToPath(import.meta.url));
 // Releases keep package files and node_modules in app/ so the package root stays tidy; the source checkout keeps them one level up.
 const packageFile=name=>existsSync(path.join(root,name))?path.join(root,name):path.join(root,'..',name);
@@ -52,10 +53,12 @@ function validViewState(state){
   &&(state.layoutPreset===undefined||typeof state.layoutPreset==='string'&&Object.hasOwn(PRESET_COLUMNS,state.layoutPreset))
   &&(state.presetLayouts===undefined||state.presetLayouts!==null&&typeof state.presetLayouts==='object'&&!Array.isArray(state.presetLayouts)&&Object.entries(state.presetLayouts).every(([preset,layout])=>Object.hasOwn(PRESET_COLUMNS,preset)&&validViewLayout(layout)));
 }
+let readyToServe=false;
 const server=http.createServer(async(req,res)=>{
  const reply=(code,value,type='application/json')=>{res.writeHead(code,{'Content-Type':type,'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});res.end(type==='application/json'?JSON.stringify(value):value);};
  try {
   if(req.headers.host!==`127.0.0.1:${port}`) return reply(403,{error:'Use the local address printed by the launcher.'});
+  if(!readyToServe)return reply(503,{error:'The database is being checked. Try again shortly.'});
   const url=new URL(req.url,origin);
   if(url.pathname==='/api/version'&&req.method==='GET')return reply(200,{version,builtAt});
   if(url.pathname==='/api/health'&&req.method==='GET')return reply(200,{app:'ApplicationTracker',installation});
@@ -167,7 +170,7 @@ const server=http.createServer(async(req,res)=>{
       updateStage(job,input,stageDate);
       if(input.notes!==undefined)job.notes=input.notes;
       if(input.applicationStatusText!==undefined)job.applicationStatusText=input.applicationStatusText;
-      else if(previousStatus!==effectiveStatus(job)||before.applicationDate!==job.applicationDate||!isDeepStrictEqual(interviewDetails(before),interviewDetails(job)))delete job.applicationStatusText;
+      else if(previousStatus!==effectiveStatus(job)||before.applicationDate!==job.applicationDate||milestoneSignature(before)!==milestoneSignature(job))delete job.applicationStatusText;
      }
      if(job.status==='Dismissed'&&before.status!=='Dismissed'&&job.urgent)job.urgent=false;
      if(isDeepStrictEqual(job,before))return {skipWrite:true,job};
@@ -199,5 +202,16 @@ const server=http.createServer(async(req,res)=>{
   reply(200,await readFile(path.join(root,files[url.pathname]),'utf8'),type+'; charset=utf-8');
  }catch(e){console.error(e.message);reply(500,{error:'Could not read or save the data. See the server window.'});}
 });
-server.listen(port,'127.0.0.1',()=>{port=server.address().port;origin=`http://127.0.0.1:${port}`;console.log(`Application tracker: ${origin}\nData: ${dataRoot}\nKeep this window open. Ctrl+C stops the server.`);if(process.send)process.send({url:origin,installation});});
-server.on('error',e=>{console.error(e.message);process.exitCode=1;});
+// Reserve the address first. Never migrate if another server owns the port.
+try{
+ await new Promise((resolve,reject)=>{server.once('error',reject);server.listen(port,'127.0.0.1',()=>{server.removeListener('error',reject);resolve();});});
+ port=server.address().port;origin=`http://127.0.0.1:${port}`;
+ server.on('error',error=>{console.error(error.message);process.exitCode=1;});
+ await ensureCurrentInventory(dataRoot);
+ readyToServe=true;
+ console.log(`Application tracker: ${origin}\nData: ${dataRoot}\nKeep this window open. Ctrl+C stops the server.`);
+ if(process.send)process.send({url:origin,installation});
+}catch(error){
+ console.error(error.message);process.exitCode=1;
+ await new Promise(resolve=>server.close(resolve));
+}
