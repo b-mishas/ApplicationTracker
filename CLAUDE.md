@@ -24,6 +24,10 @@ Do not change the original personal tracker or its data. Runtime `data/`, custom
 
 Before porting JobTracker UI, storage/import, settings, export or launcher features into this project, read [WRAPPER_PORTING.md](WRAPPER_PORTING.md). It defines source pinning, file mapping, destination contracts, isolated verification and completion evidence. Keep JobTracker read-only; adapt selected features rather than replacing the wrapper wholesale.
 
+## Compatibility with released installations
+
+Follow the mandatory [compatibility rule in AGENTS.md](AGENTS.md#compatibility-with-released-installations) for every feature, fix and port, including agent changes. It pins the first shipped baseline, defines when focused upgrade checks are required, protects existing user files and specifies migration/release requirements. This is the shared rule for both assistants; do not maintain a separate version here.
+
 ## Handoff is required
 
 Maintain `HANDOFF_AGENT.md` and `HANDOFF_WRAPPER.md` as separate operational snapshots. Update only the handoff relevant to work performed. For work spanning both areas, update both, keeping each focused on its own area and cross-referencing shared dependencies instead of duplicating detailed accounts. Do not rewrite the other area's handoff merely because its timestamp or Git HEAD is older.

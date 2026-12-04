@@ -4,6 +4,12 @@
 
 --------------------
 
+## 2026-12-04 — Compatibility rule for released installations[​](#7aev)
+
+- AGENTS.md now requires compatibility triage for every change, focused upgrade evidence for affected contracts, preservation of existing user files and safe migration/recovery. CLAUDE.md links to the same rule. GitHub lists only v0.1.0, source edf7603648f21735e0d068ae0efccacb3d53b00e; package metadata agrees, correcting the requested baseline label 1.0.1.
+- Rules/documentation reviewed and whitespace checked; no runtime change or new automated gate. Upgrade compatibility is a requirement for future work, not a claim that it has been tested here. Existing release-documentation edits preserved. User authorized an unprefixed rule commit; no build, live migration or publication.
+
+
 ## 2026-12-01 — Statistics respect the selected sort[​](#pe7f)
 
 - Ported JobTracker 271ab9d87c6d277e342cc1f9edaf64b6f96c7121: All and the three historical Statistics presets no longer force Dismissed entries last. Working/custom views keep dismissal priority; Applied retains stage grouping. Default newest-first application dates, missing dates last and Fit tie-breaking remain. No schema, inventory or preference migration.

@@ -1,29 +1,13 @@
 # Wrapper handoff
 
-## Current sorting port — 2026-12-01T13:55:28.893Z — Codex
+Updated 2026-12-04T12:34:25.654Z — Codex.
 
-User requested port and commit of JobTracker 271ab9d87c6d277e342cc1f9edaf64b6f96c7121. main, starting HEAD f606e57, upstream origin/main; remote/CI unverified. app/app.js and view-model.mjs disable dismissal priority only in All and historical Statistics. Working/custom views and Applied stage grouping remain. Tests added to test-view-model.mjs; no stored-data or preferences migration.
+## Compatibility rule
 
-Affected model, columns, Interviews, urgency and wrapper/API suites passed. Disposable Chrome at 1440/1000 CSS px checked all four Statistics views, both date/company sort directions, missing dates last, reload, Reset and Applied grouping. Screenshot inspected; no browser exceptions; fixtures/processes cleaned. Firefox/physical-device acceptance remains open. No live installation or ZIP changed.
+User authorized committing the shared project compatibility rule with no Agent/Wrapper prefix. main at 69c1ebd, upstream origin/main; remote/CI unverified. AGENTS.md defines baseline v0.1.0 at edf7603648f21735e0d068ae0efccacb3d53b00e (GitHub/package verified 2026-12-04); CLAUDE.md links to the same rule. Every change must identify affected contracts, protect existing installations and demonstrate focused upgrade compatibility. Required migrations provide preview, backup/report, concurrency protection, repeat safety and recovery. No automated gate or runtime change was added; documentation review/whitespace checks passed.
 
-Only this port's code, history entry and checkpoint are staged. Preserve pending release-documentation changes in this file, HANDOFF_AGENT.md, HISTORY.md, PLAN.md, README.md, ROADMAP.md and the setup roadmap, plus design/. Commit authorized; no push. No active operations; next action is user review after reload.
+## Continuity and next action
 
-## Prior checkpoint
+Statistics sorting port 69c1ebd is committed; its model/API and disposable Chrome checks passed. Existing diagnostics/setup readiness export is implemented. Prior release identity/audit work and external Windows/Mac recipient acceptance remain in HISTORY.md and PLAN.md. No live installation or ZIP changed.
 
-Updated 2026-12-01T13:07:41.995Z — Codex.
-
-## Scope and checkout
-
-Minimal setup diagnostic export improvements. main at b95490d, tracking origin/main, locally ahead four commits; remote/CI unverified. Untracked design/ and FROM_JOBTRACKER_2026-11-29.md untouched. Committed after Claude's review (full `npm test` exit 0); not pushed, dist not rebuilt.
-
-## Implemented
-
-app/diagnostics.mjs retains the existing command and bundle. It exports three allowlisted setup outcomes from the saved setup log; older logs produce null outcomes. The log timestamp identifies the observation time, so export does not imply fresh setup verification. A files section distinguishes missing, unreadable and readable inventory/setup logs. The CLI no longer requires jobs.json before exporting, allowing reports from early installation failures. No private setup-state loading, event history, session tracker or new helper.
-
-app/test-diagnostics.mjs covers legacy logs, outcome filtering, malformed logs and an isolated CLI installation with no data directory or inventory. Setup prompt/template and workflow changes are described in HANDOFF_AGENT.md; HISTORY.md records the milestone.
-
-Earlier release work remains: package metadata/dependencies live under app/ in releases; BUILD_INFO records the commit and dirty-build marker; source checkout layout remains unchanged. Prior packaging evidence is in HISTORY.md. Existing dist ZIPs have not been rebuilt for this change and should not be assumed current.
-
-## Verification and next action
-
-Diagnostics tests, template parity, all 19 setup-state behavioral scenarios and git diff --check passed. Claude reran the full suite (exit 0). No live recipient setup, physical Windows/Mac acceptance or new release audit. Next: rebuild, then package acceptance (PLAN 1[​](#5dwj)) and the recipient trial (PLAN 2[​](#7qwh)); rebuilding or publishing requires a user request. No active operations or known test failures.
+Only the rule, its CLAUDE reference, scoped history entry and this snapshot belong to the rule commit. Preserve pending release documentation in the working handoff, HISTORY.md, HANDOFF_AGENT.md, PLAN.md, README.md, ROADMAP.md and setup roadmap; preserve untracked review skill and design/. The user next requested compatibility assessment and a port of JobTracker 0c08b4865c8121223e12fad731810a8e6f3ff335. That feature is not part of this rule commit; no feature commit or push authorized. No active operations.
