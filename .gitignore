@@ -11,6 +11,9 @@ Thumbs.db
 !/profile/cv/README.txt
 # Private customization and build products
 /agent/ROUTINE_PROMPT.filled.md
+/agent/PERSONAL_SETTINGS.md
+/agent/.routine-prompt-sync.json
+/agent/backups/
 /settings/backups/
 /settings/*.lock*
 /settings/*.tmp

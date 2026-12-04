@@ -96,7 +96,7 @@ A script that reads supported applicant-tracking systems (Greenhouse, Lever, Wor
 
 ## 11. Shipping to recipients[​](#2c93)
 
-From working package to something a non-technical friend can install alone: a visual check of the guide, a clean extraction on a real Mac and an unaided setup by a recipient. Scheduled searches passed on Claude (2026-11-30); on Codex the run's chat must be told to continue, since its unattended runs stopped early. Then publish. Open ([PLAN.md](PLAN.md#path-to-shipping), Path to shipping).
+From working package to something a non-technical friend can install alone. Published as GitHub release v0.1.0 (2026-12-01). Remaining: an unaided Windows setup by an external user, then a clean extraction on a real Mac. Scheduled searches passed on Claude (2026-11-30); on Codex the run's chat must be told to continue, since its unattended runs stopped early. Open ([PLAN.md](PLAN.md#path-to-shipping), Path to shipping).
 
 ## 12. Safe updates and recovery[​](#7b5v)
 

@@ -4,9 +4,9 @@ A local job tracker and daily search-agent package. The GitHub/source repository
 
 ## Recipient
 
-Download Application-tracker-windows-x64.zip for Windows x64 Application-tracker-mac-apple-silicon.zip for a Mac with an Apple chip (M1 or newer), or Application-tracker-mac-intel.zip for an older Intel Mac. Extract it into the folder you want to keep and open START_HERE.html. Open the included `Start` file; the tracker opens in a browser and runs locally in the background. Node, flags and Excel support are included; no package installation is needed. Give your assistant this whole folder and follow agent/SETUP_PROMPT.md; it helps define your search profile after interviewing you; groups and countries are assigned in position JSON.
+Download from the repository's [Releases](https://github.com/b-mishas/ApplicationTracker/releases/latest) page: Application-tracker-windows-x64.zip for Windows x64, Application-tracker-mac-apple-silicon.zip for a Mac with an Apple chip (M1 or newer), or Application-tracker-mac-intel.zip for an older Intel Mac. Extract it into the folder you want to keep and open START_HERE.html. Open the included `Start` file; the tracker opens in a browser and runs locally in the background. Node, flags and Excel support are included; no package installation is needed. Give your assistant this whole folder and follow agent/SETUP_PROMPT.md; it helps define your search profile after interviewing you; groups and countries are assigned in position JSON.
 
-Runtime information lives in data/, settings/tracker.json, customized profile/ and agent/ROUTINE_PROMPT.filled.md. Back up those together. Do not share a customized installation as a distribution.
+Runtime information lives in data/, settings/tracker.json, customized profile/, agent/PERSONAL_SETTINGS.md and agent/ROUTINE_PROMPT.filled.md. Back up those together. Release ZIPs contain none of these, so a newer ZIP can be extracted over the folder after Stop; Start then rebuilds the filled prompt. Do not share a customized installation as a distribution.
 
 ## Development
 

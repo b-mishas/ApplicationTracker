@@ -3,6 +3,12 @@
 [PLAN.md](PLAN.md) lists remaining work. [HANDOFF_AGENT.md](HANDOFF_AGENT.md) and [HANDOFF_WRAPPER.md](HANDOFF_WRAPPER.md) record the latest verification details. Entries are newest first; add new ones directly below the separator line.
 
 --------------------
+## 2026-12-04 — Release ZIPs safe to extract over an installation (Claude)[​](#7csx)
+
+- The build no longer ships `data/jobs.json`, `settings/tracker.json` or `profile/` files; the blank profile (candidate_profile.md, companies.xlsx, cv/README.txt) moves to `app/templates/profile`, and `initialize.mjs` (run by every Start) creates missing settings, inventory and profile files without overwriting. The release audit refuses any file under `data/`, `settings/` or `profile/`. SETUP_PROMPT step 1 runs initialize if the tracker was never started. This also fixes the audit, which still expected a schema-1 inventory after the schema-2 commit and failed every build.
+- Personal Part A of the routine prompt moves to `agent/PERSONAL_SETTINGS.md` (never shipped); new `app/routine-prompt.mjs` builds `ROUTINE_PROMPT.filled.md` from it and the shipped Part B on every Start, setup step 9 and customization. v0.1.0 installs migrate byte-exactly from their filled prompt, so setup approvals stay valid; after Codex's review the personal file is authoritative, malformed Part A is refused without writes, and a hash record distinguishes a one-sided edit of the filled prompt (adopted with backup) from a conflict (refused until `--use-personal`); no timestamps are used. After Codex's re-review, Part A with unfilled `{{...}}` values is refused, and the previous filled prompt is backed up whenever Part A changes, so the last working settings stay recoverable. New test-routine-prompt.mjs; the release test also checks the rebuild after re-extraction.
+- Verified: full `npm test`; test builds (all three targets, later Windows only, marked uncommitted) with audits passing; `test-release.mjs --target win-x64` checks a single build; `scripts/test-release.mjs` now writes a personalized v0.1.0-format installation (inventory fixture, settings, profile, extra workbook row, filled prompt with an older Part B), extracts the ZIP over it, confirms those bytes unchanged, runs the real Start and checks schema-2 conversion with exact backup and report, preserved records/settings/workbook, self-check, the rebuilt prompt and an unchanged personal-settings approval fingerprint. Plan for further update work: PLAN Later 14–16[​](#js69)[​](#8gtk)[​](#pmq5). v0.1.0 installations still contain the files it shipped, which the newer ZIP no longer touches. Mac clean extraction untested on a real Mac. Not committed; no published build.
+
 
 ## 2026-12-04 — Keep table header outside scrolling rows[​](#ryp6)
 
@@ -16,17 +22,24 @@
 - Claude review fixes: self-check probes a current-version inventory, so it no longer leaves a migration report per run; startup conversion re-checks once if another writer changes the file between preview and apply. Codex verified both implementations and strengthened regressions for a concurrent user edit/backup, another writer completing the upgrade, retry exhaustion, unsupported replacement data and repeated self-check without migration audits. No additional runtime fix was needed. Restored the two original history IDs when combining their entries.
 - Full `npm test` passed during Claude review (65/65 importer, upgrade, interview-round, schema-review, check and portable suites). Codex subsequently reran upgrade, schema-review and portable checks (17 integration groups); all passed. Earlier Chrome at 1440/1000/760 px checked by Codex. Real Mac, Firefox and physical devices untested; v0.1.0 data that breaks its schema in an unknown way would block startup until fixed. No package rebuild or live data migration.
 
+## 2026-12-04 — Explicit rew review skill[​](#r7kw)
+
+- Added project-local `.agents/skills/rew/SKILL.md` and `agents/openai.yaml`: explicit invocation only, one fresh read-only reviewer, no nested/duplicate reviews, and separate bugs versus worthwhile simplifications. Reviews cover correctness, compatibility, duplication and structural simplicity, including staged/unstaged/relevant untracked changes within the selected scope.
+- Instructions and metadata inspected; bundled Python validator could not run because the local Python executable is unavailable. Follow-up: shortened repetitive instructions; user reports /rew missing after restart. Enabled metadata discovery as a workaround for possible explicit-only filtering; instructions still require explicit user invocation. Menu appearance remains unverified. Live invocation remains untested. This development-only skill changes no tracker persisted formats, installed search prompts, runtime requirements or installation behavior; upgrade suites are not applicable. No review launched, runtime changes, package rebuild or commit.
 
 ## 2026-12-04 — Compatibility rule for released installations[​](#7aev)
 
 - AGENTS.md now requires compatibility triage for every change, focused upgrade evidence for affected contracts, preservation of existing user files and safe migration/recovery. CLAUDE.md links to the same rule. GitHub lists only v0.1.0, source edf7603648f21735e0d068ae0efccacb3d53b00e; package metadata agrees, correcting the requested baseline label 1.0.1.
 - Rules/documentation reviewed and whitespace checked; no runtime change or new automated gate. Upgrade compatibility is a requirement for future work, not a claim that it has been tested here. Existing release-documentation edits preserved. User authorized an unprefixed rule commit; no build, live migration or publication.
 
-
 ## 2026-12-01 — Statistics respect the selected sort[​](#pe7f)
 
 - Ported JobTracker 271ab9d87c6d277e342cc1f9edaf64b6f96c7121: All and the three historical Statistics presets no longer force Dismissed entries last. Working/custom views keep dismissal priority; Applied retains stage grouping. Default newest-first application dates, missing dates last and Fit tie-breaking remain. No schema, inventory or preference migration.
 - View-model (including actual frontend wiring), column-layout, Interviews, urgency and wrapper/API checks passed. Disposable Chrome at 1440/1000 CSS px and emulated scale 1.25 checked four Statistics presets, date/company directions, reload persistence, Reset and Applied grouping; screenshot inspected, no browser exceptions. Temporary fixtures/processes cleaned. No live restart or ZIP rebuild; Firefox/physical-device acceptance untested.
+
+## 2026-12-01 — First release, v0.1.0 (Claude)[​](#kns3)
+
+- GitHub release [v0.1.0](https://github.com/b-mishas/ApplicationTracker/releases/tag/v0.1.0), published 2026-12-01 by the user: the Windows x64, Mac Intel and Mac Apple silicon ZIPs with .sha256 files, built from edf7603 (BUILD_INFO commit edf7603, not marked uncommitted). Release audits and test-release passed on Windows, including a clean extraction that starts and stops without global Node. Not yet tested by an external user or on a real Mac (PLAN 1[​](#7qwh), 2[​](#5dwj)).
 
 ## 2026-12-01 — Minimal setup diagnostics (Codex)[​](#434x)
 

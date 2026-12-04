@@ -6,7 +6,7 @@ The agent has three layers. Only the first two are personal.
 |---|---|---|---|
 | 1. Profile (what to look for) | `profile/candidate_profile.md` | You, in plain words, or the assistant on your request | Any time your search changes |
 | 2. Employers | `profile/companies.xlsx` | You or the assistant | Add/remove employers, change priority |
-| 3. Personal settings | `agent/ROUTINE_PROMPT.md`, **Part A** only | Setup assistant | Once at setup; again if folder, label, time zone or language change |
+| 3. Personal settings | `agent/PERSONAL_SETTINGS.md` (Part A), built into `agent/ROUTINE_PROMPT.filled.md` by `node app/routine-prompt.mjs` | Setup assistant | Once at setup; again if folder, label, time zone or language change |
 | Fixed core | `agent/ROUTINE_PROMPT.md`, **Part B** | Nobody (package maintainer only) | Never during customization |
 | Tracker | `app/`, `data/` | Nobody (the tracker manages itself) | Only via the tracker's documented settings |
 
@@ -47,7 +47,7 @@ Safety rules (no applying, no messages, no sign-in, Gmail read-only), work order
 6. Whenever §8 or the strengths/gaps change, show the current fit scale first, then re-test it against the calibration examples as in setup step 4.
 7. Standing rules go into the profile (§9), never into coverage.json or a chat. Every "always" or "never" rule names the roles it covers (for example "roles in my role families", not "any role in my city").
 8. Do not add budgets or targets ("about 20 postings", "if time allows") anywhere; the agent treats them as permission to stop early.
-9. The scheduled task's prompt is only the line `node app/setup-state.mjs task-prompt` prints, so changes to `agent/ROUTINE_PROMPT.filled.md` need no task update. A task that still holds the whole filled prompt gets that line instead.
+9. The scheduled task's prompt is only the line `node app/setup-state.mjs task-prompt` prints, so changes to `agent/ROUTINE_PROMPT.filled.md` need no task update. Change Part A only in `agent/PERSONAL_SETTINGS.md`, then run `node app/routine-prompt.mjs` from ROOT (Start also runs it). A task that still holds the whole filled prompt gets that line instead.
 
 ## Changing things later — prompts that work
 Open a conversation with access to the job-search folder and send, for example:
@@ -59,7 +59,7 @@ Open a conversation with access to the job-search folder and send, for example:
 - "Read the last job-search summary and tell me why '…' got fit 2. If the profile caused it, propose a profile change."
 
 ## Updating to a newer package version
-Replace `agent/ROUTINE_PROMPT.md` Part B and `app/` with the new version; keep your `profile/`, `data/` and the filled Part A. Then ask the assistant: "Read `agent/CUSTOMIZE.md`, rebuild `agent/ROUTINE_PROMPT.filled.md` from the new Part B and my existing Part A." The scheduled task holds only a one-line prompt that reads this file, so it needs no change.
+Stop the tracker, extract the new release ZIP over the job-search folder and start the tracker again. The ZIP holds no files from `profile/`, `data/` or `settings/` and no `agent/PERSONAL_SETTINGS.md`, so it cannot overwrite them. Start rebuilds `agent/ROUTINE_PROMPT.filled.md` from your Part A and the new Part B; installations set up before `PERSONAL_SETTINGS.md` existed get it from their filled prompt on the first Start. The scheduled task holds only a one-line prompt that reads the filled file, so it needs no change.
 
 ## Resumable setup and later reconfiguration
 

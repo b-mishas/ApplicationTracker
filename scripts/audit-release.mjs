@@ -20,10 +20,8 @@ export async function auditRelease(zip,{denyTerms=[]}={}){
    for(const part of Object.values(workbook.files))if(!part.dir&&/\.xml$/i.test(part.name))checkText(`${entry.name}!${part.name}`,await part.async('string'));
   }
  }
- const data=zip.file('Application tracker/data/jobs.json');
- if(!data||JSON.stringify(JSON.parse(await data.async('string')))!==JSON.stringify({schemaVersion:1,jobs:[]}))failures.push('Inventory is not a pristine empty object.');
- const settings=zip.file('Application tracker/settings/tracker.json');
- if(!settings||JSON.stringify(JSON.parse(await settings.async('string')))!==JSON.stringify({schemaVersion:1,exportLanguage:'en'}))failures.push('Settings are not pristine neutral defaults.');
+ // Updates are extracted over installations, so files in user-owned folders must not be shipped (empty folders are harmless); initialize.mjs creates them.
+ for(const name of Object.keys(zip.files))if(!zip.files[name].dir&&/^Application tracker\/(?:(?:data|settings|profile)\/|agent\/(?:(?:PERSONAL_SETTINGS|ROUTINE_PROMPT\.filled)\.md$|\.routine-prompt-sync\.json$|backups\/))/.test(name))failures.push(name+': user-owned path would overwrite an installation on update');
  if(failures.length)throw Error('Release audit failed:\n'+failures.join('\n'));
  return {textFiles,workbooks,privateMarkers:denyTerms.length,developerInstructions:0,ok:true};
 }

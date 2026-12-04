@@ -150,7 +150,7 @@ The M7 implementation plan was removed from PLAN.md after M7 closed (2026-11-30;
 
 ### First-user checks
 
-Checked in the first real installations, starting with the recipient trial ([PLAN.md](../../PLAN.md#later-or-only-if-needed) Later 13 and Path to shipping 2), not in another rehearsal. Moved here from M2, M4 and M6 on 2026-11-30 so those stages could close; each was implemented and fixture-tested, and these need a real user or platform.
+Checked in the first real installations, starting with the recipient trial ([PLAN.md](../../PLAN.md#later-or-only-if-needed) Later 13[​](#yeg2) and Path to shipping 1[​](#7qwh)), not in another rehearsal. Moved here from M2, M4 and M6 on 2026-11-30 so those stages could close; each was implemented and fixture-tested, and these need a real user or platform.
 
 - ⬜ Rerunning setup finds the existing task and creates no second one, on each platform (from M2 and M4).
 - ⬜ A missing essential capability (for example Gmail) is reported before a long interview (from M4).

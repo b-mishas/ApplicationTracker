@@ -1,21 +1,22 @@
 # Agent handoff
 
-Updated 2026-12-01T13:07:41.995Z — Codex; committed by Claude after review.
-
-Remaining work: [PLAN.md](PLAN.md); verified work: [HISTORY.md](HISTORY.md).
+Updated 2026-12-04T21:21:03.020Z — Codex review of Claude's routine-prompt fixes; no further findings in the reviewed scope.
 
 ## Scope and checkout
 
-Minimal setup diagnostics, retaining the existing log and exporter. main at b95490d, tracking origin/main and locally ahead four commits; remote/CI unverified. Untracked design/ and FROM_JOBTRACKER_2026-11-29.md preserved. Committed after review (full `npm test` exit 0); not pushed, packages not rebuilt.
+main at c5786d0, upstream origin/main; remote/CI unverified. Agent changes are uncommitted. Packaging, release test and update plan: [HANDOFF_WRAPPER.md](HANDOFF_WRAPPER.md). Preserve .agents/skills/rew/ and design/.
 
-## Current state
+## Routine prompt split
 
-Changed agent/SETUP_PROMPT.md, its pristine template and app/SETUP_WORKFLOW.md: update setup-log.json after completed topics, observed blockers/failures and before waiting for answers or ending a chat. Preserve previous steps and do not mark questions as completed work. Copy only inspect readiness into three outcomes: personalization, scheduledOperation and initialSearch. Unavailable results or failed inspection clear affected outcomes to null. The log remains a timestamped snapshot, never an approval authority or a fresh export-time verification. No event history or new helper was added.
+- Personal Part A lives in agent/PERSONAL_SETTINGS.md (gitignored, never shipped). app/routine-prompt.mjs builds agent/ROUTINE_PROMPT.filled.md from it plus Part B of the shipped ROUTINE_PROMPT.md; Start, setup step 9 and CUSTOMIZE edits run it. Scheduled task prompt unchanged.
+- v0.1.0 installs migrate byte-exactly from the filled prompt, so personalSettings fingerprints and approvals stay valid (release test).
+- Safeguards: Part A must have its heading, a settings line, no Part B and no unfilled `{{...}}` values, or nothing is written. PERSONAL_SETTINGS.md is authoritative; agent/.routine-prompt-sync.json holds last-build hashes. A filled-only edit is adopted with a backup; a two-sided edit is refused until `--use-personal`. Replaced files the script did not produce, and the previous filled prompt whenever Part A changes, go to agent/backups/. No timestamps used.
+- SETUP_PROMPT steps 1 and 9 and CUSTOMIZE changed identically in agent/ and templates/agent/; test-templates passes.
 
-Exporter changes and focused fixtures are in HANDOFF_WRAPPER.md. HISTORY.md records this milestone. Private setup state, answers and raw inspect output remain excluded.
+## Verification
 
-Previously implemented setup remains: complete prompt reads through the end marker; exact scheduled task pointer; separate readiness, scheduled operation and evolving search progress. Claude and Codex rehearsals are recorded in the existing setup/orchestration histories; Codex unattended execution still needed continue. Existing first-user acceptance work remains in PLAN.md.
+Codex reran test-routine-prompt.mjs and test-templates.mjs: passed. Independent disposable probes confirmed placeholder rejection without any file changes for canonical, migrated and adopted Part A, plus byte-exact last-good backup. No runtime edits needed. Claude previously reported full npm test and Windows release-test passing; Codex did not repeat those or create/modify builds. No live prompts, tasks or profiles touched.
 
-## Verification and next action
+## Other pending work and next action
 
-Diagnostics fixtures, template parity and all 19 setup-state scenarios passed. No live setup or recipient trial was performed for these logging instructions; actual assistant compliance still needs observation. No active operations. Next: rebuild, then package acceptance on Windows and a real Mac (PLAN 1[​](#5dwj)) and the recipient trial (PLAN 2[​](#7qwh)). Existing ZIPs do not include these changes; rebuild only when requested.
+The untracked rew review skill remains separate; menu discovery and live invocation unverified. A future updater must pause scheduled and import writers and detect active runs explicitly (PLAN Later 15[​](#8gtk)); run-completion.json is not an activity signal. Next: user-authorized commit; review complete. No active operations.
