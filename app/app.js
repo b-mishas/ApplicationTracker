@@ -320,7 +320,7 @@ function resizeAssessmentFields(){
  for(const style of styles)overhead+=px(style.marginTop)+px(style.marginBottom);
  const cell=form.closest('td'),cellStyle=getComputedStyle(cell),row=cell.closest('tr').previousElementSibling;
  const advanced=form.querySelector('.entry-advanced');
- const budget=document.querySelector('.table-wrap').clientHeight-$('head').getBoundingClientRect().height-row.getBoundingClientRect().height-px(cellStyle.paddingTop)-px(cellStyle.paddingBottom)-overhead-advanced.querySelector('summary').getBoundingClientRect().height-px(getComputedStyle(advanced).marginTop);
+ const budget=$('body').clientHeight-row.getBoundingClientRect().height-px(cellStyle.paddingTop)-px(cellStyle.paddingBottom)-overhead-advanced.querySelector('summary').getBoundingClientRect().height-px(getComputedStyle(advanced).marginTop);
  const heights=fitTextHeights(desired,minimum,budget);
  fields.forEach((field,index)=>{field.style.height=heights[index]+'px';field.style.overflowY=desired[index]>heights[index]+1?'auto':'hidden';});
 }
@@ -481,14 +481,16 @@ function resizeColumns(){
 function layoutColumns(){
  const columns=[...$('colgroup').children];
  if(!columns.length)return;
- const table=$('colgroup').closest('table'),wrap=table.parentElement;
- // clientWidth rounds fractional CSS pixels up on some scaled displays.
- const availableWidth=Math.max(0,Math.floor(wrap.getBoundingClientRect().width-wrap.offsetWidth+wrap.clientWidth));
+ const table=$('colgroup').closest('table'),scrollBody=$('body');
+ const availableWidth=Math.max(0,Math.floor(scrollBody.getBoundingClientRect().width-scrollBody.offsetWidth+scrollBody.clientWidth));
  const fitted=fitColumnWidths(columns.map(column=>({key:column.dataset.column,width:Number(column.dataset.width),fixed:column.hasAttribute('data-fixed'),manual:Object.hasOwn(columnWidths,column.dataset.column)})),availableWidth);
  const writeWidth=(element,value)=>{if(element.style.width!==value)element.style.width=value;};
  columns.forEach((column,index)=>writeWidth(column,fitted.widths[index]+'px'));
- if(table.style.minWidth!==fitted.total+'px')table.style.minWidth=fitted.total+'px';
- writeWidth(table,fitted.total+'px');
+ const writeProperty=(key,value)=>{if(table.style.getPropertyValue(key)!==value)table.style.setProperty(key,value);};
+ writeProperty('--table-columns',fitted.widths.map(width=>width+'px').join(' '));
+ writeProperty('--table-width',fitted.total+'px');
+ writeProperty('--table-gutter',(scrollBody.offsetWidth-scrollBody.clientWidth)+'px');
+ syncTableScroll(scrollBody,$('head').parentElement);
  for(const handle of $('head').querySelectorAll('[data-resize-column]')){
   const width=Math.round(handle.closest('th').getBoundingClientRect().width);
   handle.setAttribute('aria-valuemin',Math.min(minimumColumnWidth(handle.dataset.resizeColumn),width));
@@ -509,9 +511,8 @@ function render(){
  const cols=columnOrder.filter(key=>visible.has(key)).map(key=>fields.find(field=>field[0]===key));
  // Keep controls compact. Extra table width goes to the flexible columns.
  const widths={...COLUMN_WIDTHS,...columnWidths};
- const totalWidth=cols.reduce((sum,[key])=>sum+widths[key],0);
  $('colgroup').innerHTML=cols.map(([key])=>`<col data-column="${key}" data-width="${widths[key]}" ${Object.hasOwn(columnWidths,key)||compactColumns.has(key)?'data-fixed':''} style="width:${widths[key]}px">`).join('');
- $('colgroup').closest('table').style.minWidth=totalWidth+'px';
+ // Widths are shared by the header and every body row; the outer table stays in its viewport.
  $('head').innerHTML=cols.map(([key,label])=>{
  const value=filters[key];
  const active=Array.isArray(value)
@@ -867,7 +868,11 @@ document.addEventListener('keydown',event=>{
  if(event.key==='Escape'){const key=filterKey;closeFilter();columns.open=false;document.querySelector(`[data-filter="${key}"]`)?.focus();}
 });
 window.addEventListener('resize',closeFilter);
-document.querySelector('.table-wrap').addEventListener('scroll',closeFilter);
+function syncTableScroll(source,target){
+ if(target.scrollLeft!==source.scrollLeft)target.scrollLeft=source.scrollLeft;
+}
+$('body').addEventListener('scroll',()=>{syncTableScroll($('body'),$('head').parentElement);closeFilter();});
+$('head').parentElement.addEventListener('scroll',()=>{syncTableScroll($('head').parentElement,$('body'));closeFilter();});
 $('body').addEventListener('submit',event=>{if(event.target.matches('.entry-form')){event.preventDefault();saveEntry();}});
 // Save only the stage (and an automatic first application date). Keep the
 // editor in place so unsaved notes/date/text and edits made while saving survive.

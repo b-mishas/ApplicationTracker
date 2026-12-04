@@ -1,21 +1,19 @@
 # Wrapper handoff
 
-Updated 2026-12-04T20:11:50.894Z — Codex, commit checkpoint.
+Updated 2026-12-04T20:20:45.251Z — Codex.
 
 ## Scope and checkout
 
-main at 63f8caa, upstream origin/main; remote/CI unverified. Shared compatibility rule committed without a prefix. This checkpoint accompanies the authorized commit of the numbered-interview port (JobTracker 0c08b4865c8121223e12fad731810a8e6f3ff335), schema v2 upgrade and reviewed fixes. User asked to verify Claude's implementation and fix confirmed gaps. Preserve other-session release/plan/agent-handoff changes, .agents/skills/rew/ and design/. Commit requested; no push requested.
+User authorized port and commit of JobTracker 87eb767c48a2a07e90f4220a80b20b1e280156ce. main, starting HEAD c7238c5 (version 0.1.1), upstream origin/main; remote/CI unverified. Interview rounds and verified schema-2 upgrade are committed in cbe2e26; shared compatibility rule in 63f8caa. Preserve unrelated HANDOFF_AGENT.md, release/plan documentation in HISTORY.md, PLAN.md, README.md, ROADMAP.md and setup roadmap, plus .agents/skills/rew/ and design/. Only this port's HISTORY entry is staged. No push authorized.
 
-## Review result
+## Current port
 
-Claude's runtime changes are sound: self-check uses INVENTORY_SCHEMA_VERSION for its disposable storage probe; startup migration re-previews once after ConflictError, retrying against the latest state instead of failing after a harmless concurrent write. Other failures propagate. No additional runtime fix was needed.
+One semantic table now keeps its header outside the body scrollport, with shared integer column tracks and guarded two-way horizontal synchronization. Outer table stays inside its frame so the body scrollbar remains visible with wide rows. Header background/bottom border spans the gutter even when empty. Expanded-editor textarea budgeting uses body height. Preserved destination rail/pinning/manual density, batched resizing, unchanged-style avoidance and border colour. Country cells wrap flag/code pairs to avoid the pinned source's known flex overflow regression; no source uncommitted changes copied.
 
-Strengthened test-inventory-upgrade.mjs beyond its former formatting-only conflict: a real legacy note edit survives conversion and enters the backup; another current writer's completed upgrade is reused without a second write; two conflicts stop safely with the newest bytes intact; unsupported replacement versions propagate without retry. Extended test-portable.mjs to verify current-schema probe output and no new migration audits across repeat self-checks. Restored the original two history IDs lost when the entries were combined; retained Claude's new entry ID and essential history.
+Changed app.js, style.css, README, test-responsive-layout.mjs; added test-table-scroll.mjs and its package test command. No fields, schema, API or persisted-layout format changes; no migration or search-prompt refresh. Frontend reload is sufficient for this change.
 
-## Current feature and evidence
+## Verification and next action
 
-Interview rounds retain dates/notes, last-round removal, Undo, staged full Edit and responsive wrapping. Imports protect round data; exports omit interview notes. Version 2 is canonical; settings/discovery batches remain version 1. Server reserves its port and gates requests until checks pass. Every writer uses mandatory schema/conversion/preservation checks, staged readback, exact backup, migration audit and atomic replacement. Frozen v1 schema plus documented 200-character group reader compatibility remains.
+Table-scroll, responsive scheduler/cache, column layout, editor UI and view-model checks passed; syntax/whitespace clean. Disposable Chrome at 1440/1000/760 CSS px and emulated scale 1.25 checked fixed header/body geometry, horizontal-limit alignment, bidirectional scrolling, 80/90px multi-country containment, draft retention across resize/reorder, filter closure, empty-state gutter border, saved-width reload and a single accessible table with column headers. Inventory revision unchanged, no browser exceptions; screenshot inspected. Owned server/browser and fixture directory cleaned. Firefox, real Mac and physical-device acceptance remain untested; source Firefox acceptance is user-reported, not this destination's verification.
 
-This review independently passed upgrade/retry, schema-review and portable suites (17 integration groups). Claude previously reported full npm test passing; prior Codex checks include model/editor, 65 importer, migration/backup/recovery, Windows launcher/port and Chrome at 1440/1000/760 px. No redundant full rerun or new browser check for these backend/probe changes. Real Mac, Firefox, physical-device and recipient acceptance remain open. Owned temporary fixtures/processes cleaned.
-
-No live data, settings, registration or ZIP modified. Stop tracker/import writers before replacing program files; downgrade needs backup plus matching code. Next: user review after commit; push and release building/testing require separate requests. Evidence: HISTORY.md; acceptance: PLAN.md. No active operations.
+No live data/settings, installation, registration or ZIP modified. Published-version upgrade safeguards remain as recorded in HISTORY.md; recipient/Mac acceptance remains in PLAN.md. This checkpoint accompanies the authorized scoped commit. Next: user review after page reload; push/build require separate requests. No active operations.

@@ -470,7 +470,20 @@ td.title{min-width:0;max-width:none}
 }
 
 /* Keep vertical scrollbar appearance from changing the table width mid-resize. */
-.table-wrap{scrollbar-gutter:stable}
+/* A single semantic table with a fixed header and a separately scrolling rowgroup.
+   Native scrollbars belong only to tbody, in Firefox as well as Chromium. */
+.table-wrap{display:flex;overflow:hidden;scrollbar-gutter:auto}
+.table-wrap>table{display:flex;flex-direction:column;flex:1;min-width:0;min-height:0;width:100%}
+#colgroup{display:none}
+.table-wrap thead{display:block;flex:none;overflow:hidden;background:#eef2ec;border-bottom:1px solid var(--control-border)}
+.table-wrap tbody{display:block;flex:1;min-height:0;overflow:auto;scrollbar-gutter:stable}
+.table-wrap tr{display:grid;grid-template-columns:var(--table-columns);width:var(--table-width)}
+.table-wrap #head{width:calc(var(--table-width) + var(--table-gutter,0px));padding-right:var(--table-gutter,0px)}
+.table-wrap th{position:relative;border-bottom:0}
+.table-wrap .job>td{display:flex;align-items:center;min-width:0}
+.table-wrap .job>td:is(.fit,.country){justify-content:center}
+.table-wrap .job>td.country{flex-wrap:wrap;align-content:center;column-gap:3px}
+.table-wrap .detail>td,.table-wrap .empty{grid-column:1 / -1;min-width:0}
 
 @media(max-width:1150px){
  .sidebar-rail{gap:14px;min-height:260px}

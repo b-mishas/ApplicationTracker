@@ -4,6 +4,11 @@
 
 --------------------
 
+## 2026-12-04 — Keep table header outside scrolling rows[​](#ryp6)
+
+- Ported JobTracker 87eb767c48a2a07e90f4220a80b20b1e280156ce: one semantic table with a fixed header and body-only native scrolling, shared integer column tracks, guarded two-way horizontal synchronization and a header border spanning the scrollbar gutter. Expanded-editor sizing uses the body viewport. Retained destination rail/pinning, batched resize/no-op style writes and existing border tone. Added country wrapping to avoid the committed source's known overflow regression; source working-copy changes were not copied.
+- Frontend only: saved data, schema and view-state format unchanged; no migration or prompt refresh. Added/adapted table-scroll and responsive checks; these plus column-layout, editor UI and view-model suites passed. Disposable Chrome (1440/1000/760 CSS px, emulated scale 1.25) checked vertical/header separation, alignment at the horizontal limit, both scroll directions, 80/90px multi-country containment, draft retention on resize/reorder, filter dismissal, empty-result gutter border, reload persistence and one accessible table. Job revision unchanged, no browser exceptions; screenshot inspected and fixtures/processes cleaned. Firefox, real Mac and physical-device acceptance untested. No ZIP rebuild or live installation change.
+
 ## 2026-12-04 — Numbered interview rounds and inventory schema 2 (Codex, review fixes by Claude)[​](#d29p)[​](#25by)[​](#wvz3)
 
 - Ported JobTracker 0c08b4865c8121223e12fad731810a8e6f3ff335: up to eight interview rounds with date and private notes, → Interview N, last-round removal with Undo, staged full Edit. Saved inventory moves to schemaVersion 2 (`interviews` array replaces scalar `interviewDate`); settings and discovery batches stay version 1, so installed search prompts need no refresh. Exports exclude interview notes.
