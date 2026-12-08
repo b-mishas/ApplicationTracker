@@ -3,6 +3,16 @@
 [PLAN.md](PLAN.md) lists remaining work. [HANDOFF_AGENT.md](HANDOFF_AGENT.md) and [HANDOFF_WRAPPER.md](HANDOFF_WRAPPER.md) record the latest verification details. Entries are newest first; add new ones directly below the separator line.
 
 --------------------
+## 2026-12-08 — Fewer, still useful inventory backups (Claude)[​](#hp4s)
+
+- `commit()` in app/store.mjs: ordinary tracker saves (server PATCH /api/jobs, opt-in `backupInterval`) back up only when the newest automatic backup is at least 30 minutes old; imports, deletes, migrations and format conversions always back up, and a conversion made by an ordinary save or import gets a protected `before-inventory-upgrade-*` name. After a successful save that made a backup, automatic backups (`jobs-`, `jobs-import-`, `jobs-delete-` names) are pruned to the newest 20 plus the newest per UTC day within 30 days; the new backup is always kept, named backups (`before-*` etc.) and future-dated names and directories are never touched, ages come from file names, failed deletes are ignored. Documented in app/README.md (Backups) and INTERFACE_FOR_TRACKER.md.
+- Verified: new app/test-backups.mjs (interval, always-backup writers, protected conversion backup surviving later pruning, directory names, future-dated names, pruning, kept new backup, failed save, failed delete) and full `npm test` pass. Not run: scripts/test-release.mjs. Effect on update: existing installations' old `jobs-*` backups are pruned on the first backed-up save after updating; the pre-upgrade `before-interview-rounds-*` backup stays. No format change, so older code still works with the data.
+
+## 2026-12-04 — Release v0.1.1 (Claude)[​](#85j9)
+
+- GitHub release [v0.1.1](https://github.com/b-mishas/ApplicationTracker/releases/tag/v0.1.1), published 2026-12-04 with user authorization: Windows x64, Mac Intel and Mac Apple silicon ZIPs with .sha256 files, built from b6e1429 (BUILD_INFO commit b6e1429, not uncommitted; tag v0.1.1 at the same commit). Contents since v0.1.0: interview rounds with schema-2 upgrade, fixed table header, statistics sorting, update-safe packages and PERSONAL_SETTINGS.md. Release notes include update steps (Stop, copy the ZIP's folder contents over the installation, Start) and the downgrade limit.
+- Verified: all three audits, `node scripts/test-release.mjs` (all targets; Windows host extraction, start/stop and the personalized v0.1.0 upgrade with a real Start), uploaded Windows ZIP checksum. Mac packages untested on a real Mac; no external-user test yet.
+
 ## 2026-12-04 — Release ZIPs safe to extract over an installation (Claude)[​](#7csx)
 
 - The build no longer ships `data/jobs.json`, `settings/tracker.json` or `profile/` files; the blank profile (candidate_profile.md, companies.xlsx, cv/README.txt) moves to `app/templates/profile`, and `initialize.mjs` (run by every Start) creates missing settings, inventory and profile files without overwriting. The release audit refuses any file under `data/`, `settings/` or `profile/`. SETUP_PROMPT step 1 runs initialize if the tracker was never started. This also fixes the audit, which still expected a schema-1 inventory after the schema-2 commit and failed every build.

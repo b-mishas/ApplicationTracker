@@ -1,28 +1,31 @@
 # Wrapper handoff
 
-Updated 2026-12-04T21:21:03.020Z — Codex review of Claude's follow-up fixes; no further findings in the reviewed scope.
+Updated 2026-12-08T16:35:42.974Z — Claude, backup interval and pruning after Codex review.
 
 ## Scope and checkout
 
-main at c5786d0 over c7238c5 (version 0.1.1, local, not pushed); upstream origin/main, remote/CI unverified. Update-safe packaging, routine-prompt split and all review fixes are uncommitted. Preserve other-session edits in README.md, ROADMAP.md, setup roadmap, .agents/skills/rew/ and design/. No commit, push, publish or live installation change authorized.
+main at b6e1429 = origin/main (remote not rechecked this session). Tag v0.1.1 at b6e1429. Uncommitted, awaiting the user's yes to commit (no push): the backup change below, plus earlier uncommitted docs (HISTORY release entry, PLAN Path-to-shipping 1 pointing at the latest release, Codex's WRAPPER_PORTING.md §6 port-reporting rule) to fold into that commit. Untracked .agents/skills/rew/ and design/ belong to other work; preserve them.
 
-## State of the change
+## Backups (implemented, verified, uncommitted)
 
-ZIPs ship no data/, settings/, profile/ or personal agent files (PERSONAL_SETTINGS.md, ROUTINE_PROMPT.filled.md, .routine-prompt-sync.json, agent/backups/); the audit refuses them. Blank profile ships as app/templates/profile; initialize.mjs (every Start) creates only missing files and runs the routine-prompt sync without blocking the tracker. Routine-prompt detail: [HANDOFF_AGENT.md](HANDOFF_AGENT.md).
+- app/store.mjs `commit()`: new `backupInterval` option; with it, a save backs up only when the newest automatic backup is at least 30 minutes old (format conversions always back up). Only the server's PATCH /api/jobs passes it; imports, deletes, migrations and self-check always back up.
+- `pruneBackups()` runs after a successful save that made a backup: keeps the newest 20 automatic backups (`jobs-`, `jobs-import-`, `jobs-delete-` + 13-digit ms + 6 hex), the newest per UTC day within 30 days and the new backup; never touches named backups or future-dated names; failed deletes ignored.
+- app/server.mjs (one option), app/test-backups.mjs (new, added to `npm test`), app/README.md (Backups section), INTERFACE_FOR_TRACKER.md, HISTORY.md.
+- Verified: test-backups.mjs and full `npm test` pass. Not run: scripts/test-release.mjs (no packaging change).
+- Update effect: on existing installations the first backed-up save after updating prunes old `jobs-*` backups (dev checkout: 573 → 25); `before-interview-rounds-*` survives. No data format change; older code still reads the data. No release-note mention needed (users don't open the backup folder).
+- Not covered: settings/backups, profile/backups, agent/backups (separate writers, small).
 
-## Follow-up findings fixed
+## Release
 
-- P1 unfilled template values: validPartA now refuses any `{{...}}`, so such a PERSONAL_SETTINGS.md (or migrated/adopted filled prefix) fails with filled prompt, record and backups unchanged (regression in test-routine-prompt.mjs). The previous filled prompt is now backed up whenever Part A changes, even if it was generated, keeping the last working settings recoverable; Part B-only rebuilds create no backup.
-- P2 release test: the backup check awaits all comparisons and uses some(Boolean). Two nonmatching older backups are planted before the real Start, so the exact-backup assertion is exercised with several candidates.
+v0.1.1 published 2026-12-04 (Windows x64, Mac Intel, Mac Apple silicon ZIPs with .sha256), built from b6e1429. Not tested: real Mac, an actual v0.1.0 user installation, an external user.
 
-## Windows-only test builds
+## Codex review (resolved)
 
-User: Mac packages were never distributed, so Mac compatibility checks are not needed now. test-release.mjs accepts `--target windows-x64|win-x64`; the default still checks all three. Stale Mac test ZIPs removed from dist/ (gitignored build output). Note: HISTORY records Mac ZIPs on the v0.1.0 release page.
+- Fixed: a conversion performed by an ordinary save or import (plan.needed with a jobs/jobs-import/jobs-delete tag) now writes a protected before-inventory-upgrade-* backup, so later pruning cannot remove the pre-upgrade copy; dedicated migration tags (before-interview-rounds) keep their names. Test covers survival through later pruning.
+- Fixed: autoBackups counts only regular files, so a directory with a backup name neither suppresses a backup nor is deleted; failed-delete test now uses a commit-level removeBackup seam.
+- Not adopted, by user decision: mentioning the retention change in release notes.
+- Verified: app/test-backups.mjs (9 groups) and full npm test pass after the fixes.
 
-## Verification
+## Next action
 
-Codex reran prompt and template tests and syntax-checked test-release.mjs: passed. Executed its actual backup assertion against temporary files: multiple unrelated backups plus exact match passes; no exact match fails. Independent prompt probes also passed (agent handoff). No runtime fixes needed. Claude previously reported full npm test, Windows test-build audit and extracted upgrade passing; not repeated by Codex. No build/ZIP/checksum modified this review; real Mac untested.
-
-## Plan and next action
-
-Further update work: PLAN Later 14–16[​](#js69)[​](#8gtk)[​](#pmq5). Review complete. Next: user-authorized commit; builds, release tests and publication require separate authorization. No active operations.
+Commit when the user says so (user said not yet; no push). Then PLAN Path to shipping 1[​](#7qwh): Windows trial with an external user. Further update work: PLAN Later 14–16[​](#js69)[​](#8gtk)[​](#pmq5). No active operations.

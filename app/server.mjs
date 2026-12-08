@@ -176,7 +176,7 @@ const server=http.createServer(async(req,res)=>{
      if(isDeepStrictEqual(job,before))return {skipWrite:true,job};
      job.updatedAt=new Date().toISOString();
      return {job,before};
-    },{expectedRevision:input.revision,tag:'jobs'});
+    },{expectedRevision:input.revision,tag:'jobs',backupInterval:true});
     if(quickAction==='undo'){
      if(lastJobEdit===edit)lastJobEdit=undefined;
      return reply(200,{revision:r.revision,job:r.job});

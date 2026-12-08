@@ -1,6 +1,7 @@
 // Shared transactional storage for jobs.json. The server and the discovery importer both write only through commit().
-// A lock file serializes writers (also across processes), revisions detect stale readers, every write makes a backup,
-// and the file is replaced atomically. Readers never see a partial file.
+// A lock file serializes writers (also across processes), revisions detect stale readers, writes make backups
+// (UI saves at most every 30 minutes; old automatic backups are pruned), and the file is replaced atomically.
+// Readers never see a partial file.
 import {readFile, rename, mkdir, copyFile, open, unlink, readdir} from 'node:fs/promises';
 import path from 'node:path';
 import crypto from 'node:crypto';
@@ -85,8 +86,23 @@ async function atomicWrite(file, text, beforeRename, verifyTemporary) {
   } catch (e) { await unlink(tmp).catch(() => {}); throw e; }
 }
 
+// Automatic backups; any other backups/ name (before-*, migrations, manual copies) is never pruned. The timestamp comes from the name.
+const AUTO_BACKUP=/^jobs(?:-import|-delete)?-(\d{13})-[0-9a-f]{6}\.json$/;
+export const BACKUP_INTERVAL_MS=30*60*1000,KEEP_NEWEST_BACKUPS=20,KEEP_DAILY_BACKUP_DAYS=30;
+// Future-dated names are left out, so a clock change can neither suppress backups nor get them pruned.
+const autoBackups=async(dir,now)=>(await readdir(dir,{withFileTypes:true}).catch(()=>[])).filter(e=>e.isFile()).map(({name})=>{const m=AUTO_BACKUP.exec(name);return m&&{name,at:+m[1]};}).filter(b=>b&&b.at<=now).sort((a,b)=>b.at-a.at);
+
+// Keeps the newest 20 automatic backups, the newest per UTC day within 30 days, and `keep`. Failed deletes are ignored.
+export async function pruneBackups(dir,{now=Date.now(),keep,remove=unlink}={}){
+  const all=await autoBackups(dir,now),kept=new Set(all.slice(0,KEEP_NEWEST_BACKUPS).map(b=>b.name)),days=new Set();
+  if(keep)kept.add(keep);
+  for(const b of all){const day=new Date(b.at).toISOString().slice(0,10);if(now-b.at<KEEP_DAILY_BACKUP_DAYS*864e5&&!days.has(day)){days.add(day);kept.add(b.name);}}
+  for(const b of all)if(!kept.has(b.name))await remove(path.join(dir,b.name)).catch(()=>{});
+}
+
+// backupInterval (ordinary UI saves): skip the backup while the newest automatic one is under 30 minutes old; format conversions always back up.
 // mutate(data) edits the parsed data in place and may return {skipWrite:true, ...extra}. Returns {...extra, revision, written, backup}.
-export async function commit(root, mutate, {expectedRevision, lock, beforeRename, tag = 'jobs', verifyTemporary, updateGroupColours=true} = {}) {
+export async function commit(root, mutate, {expectedRevision, lock, beforeRename, tag = 'jobs', verifyTemporary, updateGroupColours=true, backupInterval=false, removeBackup} = {}) {
   return withLock(root, async () => {
     const file = path.join(root, 'jobs.json');
     const {data:original, revision: current} = await readState(root);
@@ -103,9 +119,12 @@ export async function commit(root, mutate, {expectedRevision, lock, beforeRename
     if(updateGroupColours)ensureGroupColours(data);
     assertValidData(data);
     const next = JSON.stringify(data, null, 2) + '\n';
-    await mkdir(path.join(root, 'backups'), {recursive: true});
-    const backup = path.join('backups', `${tag}-${Date.now()}-${crypto.randomBytes(3).toString('hex')}.json`);
-    await copyFile(file, path.join(root, backup));
+    const backups = path.join(root, 'backups'), now = Date.now();
+    const recent = backupInterval && !plan.needed && (await autoBackups(backups, now)).some(b => now - b.at < BACKUP_INTERVAL_MS);
+    // A conversion's pre-upgrade copy is the downgrade path: give it a name pruning never touches.
+    const name = plan.needed && AUTO_BACKUP.test(`${tag}-${now}-000000.json`) ? 'before-inventory-upgrade' : tag;
+    const backup = recent ? null : path.join('backups', `${name}-${now}-${crypto.randomBytes(3).toString('hex')}.json`);
+    if (backup) { await mkdir(backups, {recursive: true}); await copyFile(file, path.join(root, backup)); }
     const metadata={backup,revision:current,targetRevision:revision(next)};
     let report;
     await atomicWrite(file,next,beforeRename,async tmp=>{
@@ -118,6 +137,8 @@ export async function commit(root, mutate, {expectedRevision, lock, beforeRename
         await writeJsonAtomic(path.join(root,report),{from:plan.from,to:plan.to,ids:plan.changes,positionsBefore:original.jobs.length,positionsAfter:staged.jobs.length,...metadata,checks:'Passed: conversion preserves unrelated fields/counts/history; staged file matches the validated edit. Replacement attempted only after this report.'});
       }
     });
+    // Only after the replacement succeeded; pruning never fails the save.
+    if (backup) await pruneBackups(backups, {now, keep: path.basename(backup), remove: removeBackup}).catch(() => {});
     return {...result, revision: revision(next), written: true, backup,...(report?{report}:{})};
   }, lock);
 }
